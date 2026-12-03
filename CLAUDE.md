@@ -37,5 +37,6 @@
 - `scripts/fetch_data.py` 데이터 수집 (표준 라이브러리만). 출처: SEC EDGAR(재무), Yahoo Finance(주가), Wikipedia(S&P 500 목록, 나스닥 100·다우 30 구성종목)
 - 지수 소속은 종목마다 `ix` 배열(`sp`·`ndx`·`dji`). 화면의 지수 선택은 보여줄 기업만 거르고, 비교 점수는 항상 전체 기업 기준이다. 지수 목록을 못 읽은 날은 전날 `data.json`의 소속을 쓰고 수집은 계속한다.
 - 점수 추이: 종목마다 `sh` (`q` 달력 분기, `s` 점수, `p` 항목별 점수, `v` 항목 값). `fetch_data.py`의 `add_score_history`가 화면 `prepare`와 같은 규칙(업종 그룹·순위→0~100점·평균)으로 최근 8분기를 다시 계산한다. 점수 규칙을 바꾸면 두 곳을 같이 고친다.
+- 성장성·경쟁력 (참고 지표, 비교 점수에 안 들어감): `grossM`·`grossMPrev` 매출총이익률, `rdR` 연구개발/매출, `rpo`·`rpoG` 수주잔고(RevenueRemainingPerformanceObligation, 시점 값), `quarterly.yoy` 분기 매출 전년 동기 대비. 업종 매출 점유율·순위는 화면 `prepare`에서 계산.
 - Yahoo 요청은 순차 + 간격을 두고, 429 응답에는 기다렸다 재시도한다. User-Agent나 호스트를 바꿔가며 제한을 우회하지 않는다.
 - 로컬 실행: `python3 stock-dashboard/scripts/fetch_data.py --out stock-dashboard/site/data.json` 후 `python3 -m http.server -d stock-dashboard/site 8000`

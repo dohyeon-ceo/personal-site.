@@ -73,7 +73,12 @@ CONCEPTS = {
     "ni": ["NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss"],
     "op": ["OperatingIncomeLoss"],
     "eps": ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted", "EarningsPerShareBasic"],
+    # 성장성·경쟁력 지표
+    "gp": ["GrossProfit"],
+    "cost": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"],
+    "rd": ["ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"],
 }
+RPO_TAG = "RevenueRemainingPerformanceObligation"  # 수주잔고: 계약은 됐지만 아직 매출로 안 잡힌 금액 (시점 값)
 FORMS = {"10-K", "10-K/A", "10-Q", "10-Q/A", "10-KT", "20-F", "40-F"}
 
 _sec_lock = threading.Lock()
@@ -478,6 +483,45 @@ def build_financials(facts: dict) -> dict:
     qn = {e: v for e, (s, v) in ni[4].items()}
     qs = sorted(set(qr) | set(qn))[-12:]
     out["quarterly"] = {"end": qs, "rev": [qr.get(q) for q in qs], "ni": [qn.get(q) for q in qs]}
+    # 분기별 매출 성장률 (작년 같은 분기 대비)
+    qmap = {e: v for e, (s_, v) in rev[4].items()}
+    out["quarterly"]["yoy"] = [None] * len(qs)
+    for i, e in enumerate(qs):
+        prev = year_before(qmap, e) if e in qmap else None
+        if prev and prev > 0 and qmap.get(e) is not None:
+            out["quarterly"]["yoy"][i] = round((qmap[e] - prev) / prev, 4)
+
+    # 매출총이익률 = (매출 - 매출원가) / 매출 : 가격 결정력
+    gp = fresh(metric_ttm(periods_for(facts, CONCEPTS["gp"], usd)), ref)
+    g_now, g_prev = gp[0], gp[1]
+    if g_now is None:
+        cost = fresh(metric_ttm(periods_for(facts, CONCEPTS["cost"], usd)), ref)
+        if cost[0] is not None and rev[0]:
+            g_now = rev[0] - cost[0]
+            g_prev = rev[1] - cost[1] if cost[1] is not None and rev[1] else None
+    out["grossM"] = g_now / rev[0] if g_now is not None and rev[0] else None
+    out["grossMPrev"] = g_prev / rev[1] if g_prev is not None and rev[1] else None
+    if out["grossM"] is not None and not -1 <= out["grossM"] <= 1:
+        out["grossM"] = out["grossMPrev"] = None
+    # 연구개발 비중 = R&D / 매출
+    rd = fresh(metric_ttm(periods_for(facts, CONCEPTS["rd"], usd)), ref)
+    out["rdR"] = rd[0] / rev[0] if rd[0] is not None and rev[0] else None
+    # 수주잔고: 최신 값, 1년 전 대비 증가율, 매출 몇 년치인지
+    out["rpo"] = out["rpoG"] = None
+    items = [f for f in facts.get("us-gaap", {}).get(RPO_TAG, {}).get("units", {}).get("USD", [])
+             if "start" not in f and f.get("form") in FORMS]
+    if items:
+        best = {}
+        for f in items:
+            if f["end"] not in best or f["filed"] >= best[f["end"]][1]:
+                best[f["end"]] = (f["val"], f["filed"])
+        series = {e: v for e, (v, _) in best.items()}
+        last = max(series)
+        if ref and abs((d(ref) - d(last)).days) <= 120:
+            out["rpo"] = series[last]
+            prev = year_before(series, last)
+            out["rpoG"] = (series[last] - prev) / prev if prev and prev > 0 else None
+
     # 점수 추이 계산용 (data.json에는 넣지 않음)
     out["_q"] = {"rev": rev[4], "ni": ni[4], "op": op[4], "eps": eps[4]}
     return out
@@ -747,6 +791,8 @@ def main() -> int:
             "rev": f.get("rev"), "revG": rnd(f.get("revG")), "rev3y": rnd(f.get("rev3y")),
             "ni": f.get("ni"), "niG": rnd(f.get("niG")),
             "netM": rnd(f.get("netM")), "opM": rnd(f.get("opM")),
+            "grossM": rnd(f.get("grossM")), "grossMPrev": rnd(f.get("grossMPrev")),
+            "rdR": rnd(f.get("rdR")), "rpo": f.get("rpo"), "rpoG": rnd(f.get("rpoG")),
             "asOf": f.get("asOf"),
             "annual": f.get("annual"), "quarterly": f.get("quarterly"),
             "spark": p.get("spark"),
