@@ -27,6 +27,11 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: 최신 main의 데이터 받기 (코드 푸시 배포가 그 사이 저장된 새 데이터를 덮어쓰지 않도록)
+        if: github.event_name == 'push'
+        run: |
+          git fetch --depth=1 origin main
+          git checkout FETCH_HEAD -- stock-dashboard/site/data.json
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
