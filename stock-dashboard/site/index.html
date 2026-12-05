@@ -282,6 +282,17 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .gm-sub { font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
 .gm-rk { display: block; color: var(--text-3); font-size: 12px; }
 .gm .why-sc { font-size: 17px; }
+.gm-more { border: 0; background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; margin-left: 6px; cursor: pointer; }
+.share-list { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 4px; }
+.share-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 7px 4px; text-decoration: none; color: inherit; border-radius: 8px; font-size: 13px; }
+.share-row.me { background: var(--accent-soft); }
+.sr-n { color: var(--text-3); text-align: right; }
+.sr-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-bar { display: block; height: 5px; border-radius: 3px; background: var(--surface-2); margin-top: 4px; overflow: hidden; }
+.sr-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.sr-v { text-align: right; font-weight: 700; }
+.sr-v small { display: block; font-weight: 400; color: var(--text-3); font-size: 11px; }
+.sr-note { font-size: 11.5px; color: var(--text-3); margin: 6px 4px 0; }
 .peer { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); cursor: pointer; text-decoration: none; color: inherit; }
 .peer:first-child { border-top: 0; }
 .peer .who .t { font-size: 14px; }
@@ -465,10 +476,16 @@ function prepare(rows) {
   // 업종 매출 점유율: 같은 세부분야(이 사이트에 있는 기업들) 매출 합계 중 이 회사 몫
   const bySub = {};
   rows.forEach((r) => { (bySub[r.sub] ||= []).push(r); });
+  // 주식 종류만 다른 같은 회사(GOOGL·GOOG, FOXA·FOX, NWSA·NWS)는 재무가 똑같다 → 한 회사로 센다
+  const coKey = (r) => r.rev + "|" + r.ni + "|" + r.asOf;
   for (const m of Object.values(bySub)) {
-    const has = m.filter((r) => r.rev > 0).sort((a, b) => b.rev - a.rev);
-    const tot = has.reduce((a, r) => a + r.rev, 0);
-    has.forEach((r, i) => { r.share = tot ? r.rev / tot : null; r.shareRank = [i + 1, has.length]; });
+    const cos = new Map();
+    m.filter((r) => r.rev > 0).forEach((r) => { const k = coKey(r); cos.has(k) ? cos.get(k).push(r) : cos.set(k, [r]); });
+    const list = [...cos.values()].sort((a, b) => b[0].rev - a[0].rev);
+    const tot = list.reduce((a, g) => a + g[0].rev, 0);
+    list.forEach((g, i) => g.forEach((r) => {
+      r.share = tot ? r.rev / tot : null; r.shareRank = [i + 1, list.length]; r.sameCo = g.length > 1 ? g.map((x) => x.t) : null;
+    }));
   }
   rows.forEach((r) => {
     const b = [];
@@ -777,6 +794,17 @@ function renderList(el, rows, ranked) {
 
 // 카드/행 클릭 → 상세, 별 클릭 → 관심
 document.addEventListener("click", (e) => {
+  const more = e.target.closest(".gm-more");
+  if (more) {
+    const list = more.closest(".why-row").querySelector(".share-list");
+    if (list) {
+      more.dataset.label ||= more.textContent; // 처음 문구 기억 (닫을 때 되돌림)
+      list.hidden = !list.hidden;
+      more.setAttribute("aria-expanded", !list.hidden);
+      more.textContent = list.hidden ? more.dataset.label : "닫기 ▴";
+    }
+    return;
+  }
   const s = e.target.closest(".star");
   if (s) { e.stopPropagation(); toggleWatch(s.dataset.t); return; }
   const c = e.target.closest(".card[data-t], tr[data-t]");
@@ -1022,6 +1050,24 @@ function yoyBars(q) {
   });
   return '<svg class="trend-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="분기별 매출 성장률">' + g + '</svg>';
 }
+// 같은 세부분야 매출 순위 (점유율 막대, 이 회사 강조, 누르면 그 기업으로)
+function shareList(r) {
+  // 같은 회사의 다른 주식(GOOG 등)은 한 줄로
+  const seen = new Set();
+  const peers = ALL.filter((x) => x.sub === r.sub && x.share != null).sort((a, b) => b.rev - a.rev)
+    .filter((x) => { const k = (x.sameCo || [x.t]).join(); if (seen.has(k)) return false; seen.add(k); return true; });
+  if (peers.length < 2) return "";
+  const top = peers[0].share || 1;
+  const mine = (p) => (p.sameCo || [p.t]).includes(r.t);
+  return '<div class="share-list" hidden>' + peers.map((p, i) =>
+    '<a class="share-row' + (mine(p) ? " me" : "") + '" href="#/c/' + encodeURIComponent(mine(p) ? r.t : p.t) + '">' +
+      '<span class="sr-n num">' + (i + 1) + "</span>" +
+      '<span class="sr-who"><b>' + esc((p.sameCo || [p.t]).join(" · ")) + "</b> " + esc((koName(p.t) || p.n).replace(/ [AC] \(/, " (")) +
+        '<span class="sr-bar"><i style="width:' + (p.share / top * 100).toFixed(1) + '%"></i></span></span>' +
+      '<span class="sr-v num">' + pct(p.share, false) + "<small>" + money(p.rev) + "</small></span></a>").join("") +
+    '<div class="sr-note">매출 = 최근 12개월(TTM). 이 사이트(S&amp;P 500 등)에 있는 기업끼리만 비교해요.</div></div>';
+}
+
 function growthHtml(r) {
   const ys = (r.quarterly?.yoy || []).filter((v) => v != null).slice(-8);
   let head = "";
@@ -1039,8 +1085,9 @@ function growthHtml(r) {
     (r.grossMPrev != null ? "1년 전보다 " + pp(r.grossM - r.grossMPrev) : "") + med("grossM", (v) => pct(v, false)),
     "원가를 빼고 매출의 몇 %가 남나. 높을수록 비싸게 팔아도 팔리는, 따라 하기 어려운 제품·서비스일 가능성", rk("grossM")]);
   if (r.share != null) items.push(["시장 지배력", "업종 매출 점유율", pct(r.share, false),
-    esc(subKo(r.sub)) + " " + r.shareRank[1] + "개 회사 중 매출 " + r.shareRank[0] + "위",
-    "이 사이트에 있는 같은 세부분야 기업들 매출 합계 중 이 회사 몫 (전체 시장 점유율과는 달라요)", ""]);
+    esc(subKo(r.sub)) + " " + r.shareRank[1] + "개 회사 중 매출 " + r.shareRank[0] + "위" +
+      (r.shareRank[1] > 1 ? ' <button class="gm-more" aria-expanded="false">' + (r.shareRank[0] > 1 ? "1위부터 보기" : "순위 보기") + " ▾</button>" : ""),
+    "이 사이트에 있는 같은 세부분야 기업들 매출 합계 중 이 회사 몫 (전체 시장 점유율과는 달라요)", "", shareList(r)]);
   // 수주잔고가 매출의 5% 미만이면 의미가 작아 숨긴다
   if (r.rpo != null && r.rev && r.rpo / r.rev >= 0.05) items.push(["앞으로의 매출", "수주잔고", money(r.rpo),
     (r.rpoG != null ? "1년 전보다 " + pct(r.rpoG) : "") + (r.rev ? " · 매출 " + (r.rpo / r.rev).toFixed(1) + "년치" : ""),
@@ -1052,9 +1099,9 @@ function growthHtml(r) {
   return '<div class="section-title">성장성 · 경쟁력 <span class="hint">비교 점수에는 들어가지 않는 참고 지표</span></div>' +
     '<div class="box why gm">' +
     (bars ? '<div class="trend"><div class="trend-h"><b>분기별 매출 성장</b><span class="muted">작년 같은 분기 대비</span></div>' + head + bars + "</div>" : "") +
-    items.map(([tag, name, val, sub, why, rank]) =>
+    items.map(([tag, name, val, sub, why, rank, extra]) =>
       '<div class="why-row"><div class="why-top"><span class="gm-tag">' + tag + "</span><b>" + name + '</b><span class="why-sc num">' + val + "</span></div>" +
-      '<div class="gm-sub num">' + sub + rank + '</div><div class="why-how">' + why + "</div></div>").join("") +
+      '<div class="gm-sub num">' + sub + rank + '</div><div class="why-how">' + why + "</div>" + (extra || "") + "</div>").join("") +
     "</div>";
 }
 
