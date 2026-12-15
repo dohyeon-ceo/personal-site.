@@ -242,6 +242,7 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .trend-svg { width: 100%; height: auto; display: block; margin-top: 4px; overflow: visible; }
 .trend-svg text { fill: var(--text-3); font-size: 10.5px; }
 .trend-svg .tv { fill: var(--text); font-size: 12px; font-weight: 700; }
+.trend-svg .pl { font-size: 11px; font-weight: 700; }
 .trend-svg .sb { fill: var(--text); font-size: 10.5px; font-weight: 750; pointer-events: none; }
 .trend-svg .sb.now { fill: #fff; }
 .trend-cap { font-size: 11.5px; color: var(--text-3); margin-top: 2px; line-height: 1.5; }
@@ -981,6 +982,64 @@ function priceScoreSvg(r) {
   if (r.score != null) g += bubble(nowT, r.score, true, "지금 (오늘 주가 기준)<br>주가 " + fmtP(r.price ?? pts[pts.length - 1].c) + " · <b>비교 점수 " + r.score + "점</b>");
   return '<svg class="trend-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="주가와 분기별 비교 점수">' + g + '</svg>';
 }
+// 항목별 추이: 위 = 실제 값 선, 아래 = 점수 선 (같은 분기끼리 위아래로 맞춤, 축은 각자 하나)
+function dualTrendSvg(qs, vals, pts, nowVal, nowPts, fmtAxis, fmtVal, valLabel, tipOf) {
+  const W = PC ? 520 : 360, L = 44, R = 54, T = 18, HA = 112, GAP = 30, HB = 86, B = 22;
+  const H = T + HA + GAP + HB + B;
+  const labels = qs.map(qShort).concat(nowVal != null || nowPts != null ? ["지금"] : []);
+  const n = labels.length, slot = (W - L - R) / Math.max(1, n - 1), X = (i) => L + slot * i;
+  const va = vals.concat(labels.length > qs.length ? [nowVal] : []);
+  const pa = pts.concat(labels.length > qs.length ? [nowPts] : []);
+  let g = "";
+  // 선 그리기 공통: 빈 값에서 끊고, 마지막 분기 → 지금은 점선
+  const line = (arr, Y, color) => {
+    let d = "", pen = false, out = "";
+    const lastQ = qs.length - 1;
+    arr.slice(0, qs.length).forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i) + "," + Y(v); pen = true; });
+    out += '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round"/>';
+    if (n > qs.length && arr[n - 1] != null && arr[lastQ] != null)
+      out += '<path d="M' + X(lastQ) + "," + Y(arr[lastQ]) + "L" + X(n - 1) + "," + Y(arr[n - 1]) + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-dasharray="4 4"/>';
+    arr.forEach((v, i) => {
+      if (v == null) return;
+      const isNow = i === n - 1 && n > qs.length;
+      out += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="3.5" fill="' + (isNow ? "var(--surface)" : color) + '" stroke="' + color + '" stroke-width="2"/>';
+    });
+    return out;
+  };
+  // ── 위: 실제 값
+  const have = va.filter((v) => v != null);
+  if (have.length) {
+    const ticks = niceTicks(Math.min(...have), Math.max(...have), 3);
+    const lo = ticks[0], hi = ticks[ticks.length - 1];
+    const YA = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * HA;
+    for (const t of ticks) {
+      g += '<line x1="' + L + '" x2="' + (W - R + 8) + '" y1="' + YA(t) + '" y2="' + YA(t) + '" stroke="var(--grid)"/>';
+      g += '<text x="' + (L - 6) + '" y="' + (YA(t) + 3.5) + '" text-anchor="end">' + fmtAxis(t) + "</text>";
+    }
+    g += '<text class="pl" x="' + L + '" y="' + (T - 6) + '" fill="var(--series-2)">' + valLabel + " (실제 값)</text>";
+    g += line(va, YA, "var(--series-2)");
+    const li = va.map((v, i) => v == null ? -1 : i).filter((i) => i >= 0).pop();
+    if (li != null) g += '<text class="tv" x="' + (X(li) + 7) + '" y="' + (YA(va[li]) + 4) + '">' + fmtVal(va[li]) + "</text>";
+  }
+  // ── 아래: 점수 (0~100)
+  const TB = T + HA + GAP;
+  const YB = (v) => TB + (1 - v / 100) * HB;
+  for (const t of [0, 50, 100]) {
+    g += '<line x1="' + L + '" x2="' + (W - R + 8) + '" y1="' + YB(t) + '" y2="' + YB(t) + '" stroke="var(--grid)" ' + (t === 50 ? 'stroke-dasharray="3 3"' : "") + "/>";
+    g += '<text x="' + (L - 6) + '" y="' + (YB(t) + 3.5) + '" text-anchor="end">' + t + "</text>";
+  }
+  g += '<text class="pl" x="' + L + '" y="' + (TB - 6) + '" fill="var(--accent)">점수 (0~100)</text>';
+  g += line(pa, YB, "var(--accent)");
+  const lp = pa.map((v, i) => v == null ? -1 : i).filter((i) => i >= 0).pop();
+  if (lp != null) g += '<text class="tv" x="' + (X(lp) + 7) + '" y="' + (YB(pa[lp]) + 4) + '">' + pa[lp] + "</text>";
+  // 분기 라벨 + 세로로 맞춘 누르기 영역
+  const step = Math.ceil(n / 5);
+  labels.forEach((lb, i) => {
+    if ((n - 1 - i) % step === 0) g += '<text x="' + X(i) + '" y="' + (H - 5) + '" text-anchor="middle">' + lb + "</text>";
+    g += '<rect x="' + (X(i) - slot / 2) + '" y="' + (T - 10) + '" width="' + slot + '" height="' + (H - T - B + 10) + '" fill="transparent" data-tip="' + esc(tipOf(i, i === n - 1 && n > qs.length)) + '"/>';
+  });
+  return '<svg class="trend-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + valLabel + ' 실제 값과 점수 추이">' + g + "</svg>";
+}
 function bindWhy(r) {
   if (!r.sh) return;
   const sh = r.sh;
@@ -1004,7 +1063,11 @@ function bindWhy(r) {
         const tip = (i, isNow) => isNow ? `지금<br><b>${m.label} ${m.fmt(r)} → ${r.pts?.[k] ?? "–"}점</b>`
           : `${qLong(sh.q[i])}<br><b>${m.label} ${fmtV(k, sh.v[k][i])} → ${sh.p[k][i] ?? "–"}${sh.p[k][i] == null ? "" : "점"}</b>`;
         const vals = sh.q.map((q, i) => `<span><i>${qShort(q)}</i>${fmtV(k, sh.v[k][i])}</span>`).join("");
-        box.innerHTML = trendSvg(sh.q, sh.p[k], tip, r.pts?.[k] ?? null) +
+        // 위 실제 값, 아래 점수. PER은 낮을수록 점수가 높다는 걸 같이 알려준다
+        const axis = k === "pe" ? (v) => (+v.toFixed(1)).toString() : (v) => Math.round(v * 100) + "%";
+        const one = (v) => fmtV(k, v);
+        box.innerHTML = dualTrendSvg(sh.q, sh.v[k], sh.p[k], r[k] ?? null, r.pts?.[k] ?? null, axis, one, m.label, tip) +
+          `<div class="trend-cap">주황 = ${m.label} 실제 값 · 파랑 = 그 값으로 매긴 점수${k === "pe" ? " · PER은 낮을수록 점수가 높아요" : ""} · 같은 분기끼리 위아래로 맞춰져 있어요</div>` +
           `<div class="trend-vals num">${vals}<span><i>지금</i>${m.fmt(r)}</span></div>`;
       }
     };
