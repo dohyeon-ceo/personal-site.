@@ -388,7 +388,7 @@ window.PHOTOS={
 // 예시 게시물 16개 (서로 다른 사람이 쓴 것처럼). 위치·경로 모양은 예시 값이다.
 // ts: 표지 제목 글씨체·자리(s)와 글자 뒤 옅은 어둠(g). when: 어울리는 시간대. at: 사진을 찍은 자리(경로의 0~1).
 window.POSTS=[
-{id:"a1",title:"공룡의 등을<br>밟고",ts:{s:"bl",g:"b"},by:"새벽세시반",mode:"등산",min:668,last:3,km:15.8,shape:"zig",seed:11,lat:38.158,lng:128.468,
+{id:"a1",title:"공룡의 등을\n밟고",ts:{s:"bl",g:"b"},by:"새벽세시반",mode:"등산",min:668,last:3,km:15.8,shape:"zig",seed:11,lat:38.158,lng:128.468,
  tags:["산","능선","새벽","혼자"],when:["새벽","아침"],metoo:214,pop:420,
  story:"헤드랜턴 켜고 3시에 출발.\n마등령 지나니까 해가 바위 끝부터 칠해짐. 다리는 후들거렸는데 내려오기 싫었다.",
  photos:[{f:"ph02",at:.28},{f:"ph00",at:.52},{f:"ph01",at:.71},{f:"ph03",at:.96}],
@@ -400,7 +400,7 @@ window.POSTS=[
   {who:"hana_",t:"이거 보고 다음 달에 가기로 함",p:1,n:6}],
  ai:"새벽 바위 능선의 빛에 압도됐다는 말이 가장 많고, 그만큼 내리막이 길고 힘들었다는 마음이 뒤따릅니다."},
 
-{id:"a2",title:"파도 소리만<br>따라갔다",ts:{s:"tl",g:"t"},by:"윤슬",mode:"걷기",min:194,last:1,km:11.2,shape:"coast",seed:23,lat:33.239,lng:126.412,
+{id:"a2",title:"파도 소리만\n따라갔다",ts:{s:"tl",g:"t"},by:"윤슬",mode:"걷기",min:194,last:1,km:11.2,shape:"coast",seed:23,lat:33.239,lng:126.412,
  tags:["바다","바람","혼자","낮"],when:["아침","낮"],metoo:388,pop:610,
  story:"리본 색 두 개만 보고 걸었어요. 길 잃을 걱정이 없으니 생각이 다 바다로 갔어요.",
  photos:[{f:"ph13",at:.06},{f:"ph14",at:.38},{f:"ph15",at:.81}],
@@ -411,7 +411,7 @@ window.POSTS=[
   {who:"달리",t:"이 길에서 처음으로 아무 생각 안 했어요",p:2,n:51}],
  ai:"혼자 걸으며 생각이 비워졌다는 사람이 많고, 검은 돌과 파란 바다의 대비를 오래 기억합니다."},
 
-{id:"a3",title:"구름 위에서<br>해를 기다림",ts:{s:"vr",g:"r"},by:"할라할라",mode:"등산",min:412,last:6,km:13.4,shape:"zig",seed:37,lat:33.362,lng:126.533,
+{id:"a3",title:"구름 위에서\n해를 기다림",ts:{s:"vr",g:"r"},by:"할라할라",mode:"등산",min:412,last:6,km:13.4,shape:"zig",seed:37,lat:33.362,lng:126.533,
  tags:["산","해돋이","새벽","꽃"],when:["새벽"],metoo:502,pop:700,
  story:"철쭉 필 때 오라길래 왔는데\n정상에서 본 해가 다 가져감",
  photos:[{f:"ph07",at:.34},{f:"ph08",at:.6},{f:"ph09",at:.98}],
@@ -439,7 +439,7 @@ window.POSTS=[
   {who:"단풍잎",t:"세 번째 사진 색감 실화인가요",p:2,n:19},
   {who:"ㅇㅇ",t:"평일 저녁 산은 사람 없어서 최고",p:0,n:27}]},
 
-{id:"a6",cover:2,title:"해 지고<br>10킬로",ts:{s:"xl",g:"b"},by:"runner_jay",mode:"러닝",min:58,last:0,km:10.1,shape:"loop",seed:67,lat:37.528,lng:126.934,
+{id:"a6",cover:2,title:"해 지고\n10킬로",ts:{s:"xl",g:"b"},by:"runner_jay",mode:"러닝",min:58,last:0,km:10.1,shape:"loop",seed:67,lat:37.528,lng:126.934,
  tags:["도시","밤","강","러닝"],when:["밤","저녁"],metoo:276,pop:520,
  story:"해 질 때 나가서 다리 불빛 켜질 때까지 뛰었다. 바람 맞으면 하루가 정리됨.",
  photos:[{f:"ph18",at:.15},{f:"ph19",at:.45},{f:"ph16",at:.8}],
@@ -461,7 +461,7 @@ window.POSTS=[
   {who:"yuna",t:"높은 건물 불빛이 바다에 비칠 때가 제일 좋아요",p:2,n:14}],
  ai:"밤바다와 다리 불빛 아래 천천히 달리는 시간이 좋았다는 말이 많고, 음악을 틀고 싶어지는 길로 기억합니다."},
 
-{id:"a8",title:"초록이<br>겹치는 언덕",ts:{s:"bc",g:"b"},by:"차한잔",mode:"걷기",min:96,last:9,km:4.3,shape:"street",seed:83,lat:34.721,lng:127.083,
+{id:"a8",title:"초록이\n겹치는 언덕",ts:{s:"bc",g:"b"},by:"차한잔",mode:"걷기",min:96,last:9,km:4.3,shape:"street",seed:83,lat:34.721,lng:127.083,
  tags:["시골","초록","비","아침"],when:["아침","낮"],metoo:128,pop:240,
  story:"비 그친 아침이라 찻잎 냄새가 진했어요. 줄 맞춰 자란 차밭을 따라 천천히 올랐습니다.",
  photos:[{f:"ph24",at:.2},{f:"ph26",at:.55},{f:"ph25",at:.85}],
@@ -469,7 +469,7 @@ window.POSTS=[
   {who:"엄마랑",t:"엄마랑 왔던 길이에요. 엄마가 이 언덕을 제일 좋아했어요",p:2,n:73},
   {who:"우산",t:"비 오는 날 가면 안개 껴서 더 좋아요",p:1,n:16}]},
 
-{id:"a9",title:"갈대가 바람을<br>보여줬다",ts:{s:"bl",g:"b"},by:"순천아이",mode:"걷기",min:83,last:4,km:5.2,shape:"coast",seed:97,lat:34.885,lng:127.509,
+{id:"a9",title:"갈대가 바람을\n보여줬다",ts:{s:"bl",g:"b"},by:"순천아이",mode:"걷기",min:83,last:4,km:5.2,shape:"coast",seed:97,lat:34.885,lng:127.509,
  tags:["시골","노을","바람","갈대"],when:["저녁"],metoo:233,pop:390,
  story:"해 질 무렵 갔더니 갈대가 금색으로 바뀜.\n바람이 지나가는 길이 눈에 보였다",
  photos:[{f:"ph29",at:.25},{f:"ph27",at:.6},{f:"ph28",at:.92}],
@@ -480,7 +480,7 @@ window.POSTS=[
   {who:"daun",t:"갈대가 움직이는 걸 보니 나도 숨이 느려짐",p:1,n:22}],
  ai:"해 질 녘 금빛 갈대와 바람 소리에 숨이 느려졌다는 마음이 많습니다."},
 
-{id:"a10",title:"기와 끝에<br>걸린 하루",ts:{s:"tl",g:"t"},by:"골목탐정",mode:"걷기",min:142,last:5,km:6.0,shape:"street",seed:101,lat:35.815,lng:127.153,
+{id:"a10",title:"기와 끝에\n걸린 하루",ts:{s:"tl",g:"t"},by:"골목탐정",mode:"걷기",min:142,last:5,km:6.0,shape:"street",seed:101,lat:35.815,lng:127.153,
  tags:["도시","골목","밤","혼자"],when:["저녁","밤"],metoo:156,pop:310,
  story:"낮엔 지붕 선 보느라 고개 아팠고 밤엔 불빛 보느라 발이 느려졌어요.",
  photos:[{f:"ph30",at:.2},{f:"ph31",at:.55},{f:"ph32",at:.9}],
@@ -489,7 +489,7 @@ window.POSTS=[
   {who:"뚜벅",t:"성문 앞에서 시간 여행하는 줄",p:1,n:14},
   {who:"혼자여행",t:"혼자 걸어도 외롭지 않은 골목이에요",p:0,n:40}]},
 
-{id:"a11",title:"호수 한 바퀴,<br>바다 한 줄",ts:{s:"cc",g:"a"},by:"페달",mode:"자전거",min:71,last:1,km:14.6,shape:"loop",seed:113,lat:37.796,lng:128.896,
+{id:"a11",title:"호수 한 바퀴,\n바다 한 줄",ts:{s:"cc",g:"a"},by:"페달",mode:"자전거",min:71,last:1,km:14.6,shape:"loop",seed:113,lat:37.796,lng:128.896,
  tags:["바다","호수","자전거","아침"],when:["아침","낮"],metoo:119,pop:280,
  story:"호수 옆은 평평하고 바닷가는 바람이 세요. 둘 다 좋았어요.",
  photos:[{f:"ph34",at:.3},{f:"ph33",at:.75}],
@@ -497,7 +497,7 @@ window.POSTS=[
   {who:"따릉",t:"호수 쪽은 아이랑 타기 좋아요",p:0,n:19},
   {who:"ㅎㅅ",t:"아침에 가면 물이 거울 같아요",p:0,n:21}]},
 
-{id:"a12",title:"다리를 건너면<br>섬",ts:{s:"xl",g:"b"},by:"두바퀴엔진",mode:"오토바이",min:126,last:8,km:58.3,shape:"coast",seed:127,lat:34.940,lng:127.873,
+{id:"a12",title:"다리를 건너면\n섬",ts:{s:"xl",g:"b"},by:"두바퀴엔진",mode:"오토바이",min:126,last:8,km:58.3,shape:"coast",seed:127,lat:34.940,lng:127.873,
  tags:["바다","다리","바람","드라이브"],when:["낮","저녁"],metoo:88,pop:200,reports:1,
  story:"다리 건너는 순간 공기가 달라짐. 산 위에서 보니 섬이 다 장난감 같았다.",
  photos:[{f:"ph36",at:.08},{f:"ph37",at:.66}],
@@ -505,7 +505,7 @@ window.POSTS=[
   {who:"남쪽바다",t:"정상에서 보는 바다 색이 남해다워요",p:1,n:17},
   {who:"쿨",t:"커브 많아서 천천히 가면 더 좋아요",p:0,n:22}]},
 
-{id:"a13",title:"신라의 바람을<br>페달에",ts:{s:"vr",g:"r"},by:"자전거여행자",mode:"자전거",min:184,last:15,km:27.9,shape:"street",seed:131,lat:35.835,lng:129.219,
+{id:"a13",title:"신라의 바람을\n페달에",ts:{s:"vr",g:"r"},by:"자전거여행자",mode:"자전거",min:184,last:15,km:27.9,shape:"street",seed:131,lat:35.835,lng:129.219,
  tags:["시골","역사","자전거","낮"],when:["낮","아침"],metoo:74,pop:180,
  story:"논길이랑 강변이랑 탑이 한 길에 다 있어요. 천천히 달려도 하루가 짧았어요.",
  photos:[{f:"ph38",at:.25},{f:"ph39",at:.55},{f:"ph40",at:.9}],
@@ -524,7 +524,7 @@ window.POSTS=[
   {who:"초여름",t:"사진만 봐도 공기가 차가워져요",p:2,n:18}],
  ai:"비 오는 날 나무 터널과 대숲 빗소리가 좋았다는 말이 대부분이고, 혼자 걷기 좋은 길로 꼽힙니다."},
 
-{id:"a15",title:"양 떼가<br>길을 막았다",ts:{s:"bc",g:"b"},by:"하늘목장",mode:"걷기",min:77,last:20,km:3.4,shape:"loop",seed:149,lat:37.689,lng:128.752,
+{id:"a15",title:"양 떼가\n길을 막았다",ts:{s:"bc",g:"b"},by:"하늘목장",mode:"걷기",min:77,last:20,km:3.4,shape:"loop",seed:149,lat:37.689,lng:128.752,
  tags:["시골","바람","언덕","아침"],when:["아침","낮"],metoo:142,pop:250,
  story:"언덕 꼭대기는 바람이 너무 세서 모자를 두 번 날렸습니다. 양들은 아무렇지 않아 보였어요.",
  photos:[{f:"ph45",at:.15},{f:"ph44",at:.5},{f:"ph46",at:.85}],
@@ -532,7 +532,7 @@ window.POSTS=[
   {who:"메에",t:"양 떼가 우르르 지나갈 때 웃음 터졌어요",p:2,n:34},
   {who:"고원",t:"여름에도 서늘해요",p:0,n:11}]},
 
-{id:"a16",title:"섬과 섬 사이,<br>골목과 골목 사이",ts:{s:"ml",g:"l"},by:"통영사는언니",mode:"차",min:110,last:7,km:32.0,shape:"coast",seed:157,lat:34.845,lng:128.433,
+{id:"a16",title:"섬과 섬 사이,\n골목과 골목 사이",ts:{s:"ml",g:"l"},by:"통영사는언니",mode:"차",min:110,last:7,km:32.0,shape:"coast",seed:157,lat:34.845,lng:128.433,
  tags:["바다","섬","골목","낮"],when:["낮","저녁"],metoo:97,pop:220,
  story:"바닷길 따라 달리다 차 세우고 벽화 골목 올라가 봤어요. 위에서 보면 섬이 퍼즐 같아요.",
  photos:[{f:"ph49",at:.2},{f:"ph47",at:.5},{f:"ph48",at:.82}],

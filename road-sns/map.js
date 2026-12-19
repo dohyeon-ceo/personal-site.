@@ -175,7 +175,7 @@ function sheet(p,i){
   const inp=document.getElementById("mIn"),go=document.getElementById("mGo");
   inp.oninput=()=>go.classList.toggle("on",inp.value.trim().length>0);
   const send=()=>{const t=inp.value.trim();if(!t)return;
-    const f={who:"나",t:t.replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c])),p:i,n:0,mine:1};
+    const f={who:"나",t,p:i,n:0,mine:1};
     (myFeels[p.id]=myFeels[p.id]||[]).push(f);store.set("feels",myFeels);like(p,2);
     const fl=document.getElementById("feels");if(fl){const w=document.createElement("div");w.innerHTML=feelHTML(p,f,allFeels(p).length-1-p.feels.length);fl.appendChild(w.firstElementChild)}
     sheet(p,i)};

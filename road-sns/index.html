@@ -198,6 +198,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .edstrip button{flex:0 0 64px;height:80px;position:relative;background:var(--soft)}
 .edstrip img{width:100%;height:100%;object-fit:cover}
 .edstrip button.on::after{content:"";position:absolute;inset:0;border:2.5px solid var(--red)}
+.edstrip .rm{position:absolute;right:0;top:0;width:24px;height:24px;background:rgba(0,0,0,.55)}
+.edstrip .rm::before,.edstrip .rm::after{content:"";position:absolute;left:6px;top:11px;width:12px;height:1.6px;background:#fff;transform:rotate(45deg)}
+.edstrip .rm::after{transform:rotate(-45deg)}
 .edstrip .add{display:flex;align-items:center;justify-content:center;color:var(--sub)}
 .edmeta{padding:12px 16px 0;font-size:12px;color:var(--sub)}
 .edmeta button{font-size:12px;color:var(--sub)}
@@ -347,6 +350,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 <script src="vendor/maplibre-gl.js"></script>
 <script src="map-config.js"></script>
 <script src="map.js"></script>
+<script src="store.js"></script>
 <script src="data.js"></script>
 <script>
 "use strict";
@@ -360,10 +364,13 @@ const ICON={
 };
 
 /* ---------- 저장 (이 휴대폰 안에만) ---------- */
-const store={
-  get(k,d){try{const v=localStorage.getItem("road."+k);return v?JSON.parse(v):d}catch(e){return d}},
-  set(k,v){try{localStorage.setItem("road."+k,JSON.stringify(v))}catch(e){}}
-};
+const store=RoadStore.kv;
+/* 남이 쓴 글자는 글자로만 보인다(코드로 실행되지 않게) */
+const esc=t=>String(t??"").replace(/[<>&"']/g,ch=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&#39;"}[ch]));
+const lines=t=>esc(t).replace(/\n/g,"<br>");
+const num=(v,d=0)=>Number.isFinite(+v)?+v:d;
+const safeUrl=u=>/^(https:|blob:|data:image\/)/.test(String(u||""))?esc(u):"";
+const pid=id=>String(id).replace(/[^\w-]/g,"");
 let taste=store.get("taste",{});       // 취향: 태그별 무게
 let saved=store.get("saved",[]);       // 책갈피
 let metoo=store.get("metoo",{});       // 게시물·감정에 누른 '나도'
@@ -439,17 +446,17 @@ function nearOrder(me){
 /* ---------- 첫 화면 ---------- */
 const photo=(id,big)=>{const f=PHOTOS[id];return big?f.u:f.s};
 let tab="rec",here=null;
-const src=(x,big)=>x.local||photo(x.f,big);
+const src=(x,big)=>safeUrl(x?(big?(x.local||x.localS):(x.localS||x.local))||(x.f&&PHOTOS[x.f]?photo(x.f,big):""):"");
 function coverHTML(p,size,dist){
   const d=dist!=null?`<span class="dist">${dist<1?"1km 안":Math.round(dist)+"km"}</span>`:"";
   if(p.cv){const c=p.cv;
-    return `<a class="cv ${size} u" style="--scrim:${scrim(c)}" href="#p/${p.id}" data-id="${p.id}">
-    <img src="${src(p.photos[p.cover||0],size==="big")}" alt="" loading="lazy" decoding="async" style="${imgStyle(c)}">
-    <div class="ut" style="${titleStyle(c)}">${p.title}</div>${d}</a>`}
+    return `<a class="cv ${size} u" style="--scrim:${scrim(c)}" href="#p/${pid(p.id)}" data-id="${pid(p.id)}">
+    <img src="${src(p.photos[num(p.cover)]||p.photos[0],size==="big")}" alt="" loading="lazy" decoding="async" style="${imgStyle(c)}">
+    <div class="ut" style="${titleStyle(c)}">${lines(p.title)}</div>${d}</a>`}
   const ts=p.ts;
-  return `<a class="cv ${size} g-${ts.g}" href="#p/${p.id}" data-id="${p.id}">
-    <img src="${photo(p.photos[p.cover||0].f,size==="big")}" alt="" loading="lazy" decoding="async">
-    <div class="tt s-${ts.s}">${p.title}</div>${d}</a>`;
+  return `<a class="cv ${size} g-${esc(ts.g)}" href="#p/${pid(p.id)}" data-id="${pid(p.id)}">
+    <img src="${src(p.photos[num(p.cover)]||p.photos[0],size==="big")}" alt="" loading="lazy" decoding="async">
+    <div class="tt s-${esc(ts.s)}">${lines(p.title)}</div>${d}</a>`;
 }
 function renderFeed(){
   let list;
@@ -494,29 +501,29 @@ function postHTML(p){
   return `<div class="wrap">
   <div class="gal">
     <div class="hd"><button id="back" aria-label="뒤로">${ICON.back}</button><button id="more" aria-label="더 보기">${ICON.more}</button></div>
-    <div class="strip" id="strip">${ph.map((x,i)=>`<figure><img src="${x.local||photo(x.f,true)}" alt="" ${i?'loading="lazy"':''} decoding="async">${x.by?`<figcaption>${x.by}</figcaption>`:""}</figure>`).join("")}</div>
+    <div class="strip" id="strip">${ph.map((x,i)=>`<figure><img src="${src(x,true)}" alt="" ${i?'loading="lazy"':''} decoding="async">${x.by?`<figcaption>${esc(x.by)}</figcaption>`:""}</figure>`).join("")}</div>
     ${p.pts&&RoadMap.ok?`<div class="mini map" id="mini" role="button" aria-label="지도"></div>`:`<button class="mini" id="mini" aria-label="경로"><svg viewBox="0 0 84 84"><path class="halo" d="${path(sp)}"/><path class="ln" d="${path(sp)}"/><circle class="dot" id="dot" r="3.6" cx="${sp[0][0]}" cy="${sp[0][1]}"/></svg></button>`}
   </div>
   <div class="where">
-    ${p.region?`<button id="where"><b>${p.region}</b>${p.near?`<span>${p.near}</span>`:""}</button>`:`<span></span>`}
+    ${p.region?`<button id="where"><b>${esc(p.region)}</b>${p.near?`<span>${esc(p.near)}</span>`:""}</button>`:`<span></span>`}
     <button class="ib" id="addBtn" aria-label="내 사진 이어 붙이기">${ICON.plus}</button>
     <button class="ib ${saved.includes(p.id)?"saved":""}" id="saveBtn" aria-label="가고 싶은 길">${ICON.mark}</button>
   </div>
   <div class="body">
-    <div class="who">${p.by}</div>
-    <p class="story">${p.story}</p>
-    <div class="meta"><span><button id="modeBtn">${p._mode||p.mode}</button> · ${fmtMin(p.min)} · ${p.km?p.km+"km · ":""}${fmtAgo(p.last)}</span>
+    <div class="who">${esc(p.by)}</div>
+    <p class="story">${esc(p.story)}</p>
+    <div class="meta"><span>${p.mode?`<button id="modeBtn">${esc(p._mode||p.mode)}</button> · `:""}${fmtMin(num(p.min))}${p.km?" · "+num(p.km)+"km":""} · ${fmtAgo(num(p.last))}</span>
       <button class="metoo ${metoo["p"+p.id]?"on":""}" id="pMetoo"><span class="ck">${ICON.check}</span><span>나도</span><span id="pMetooN">${metooCount("p"+p.id,p.metoo)}</span></button></div>
   </div>
-  ${feels.length>=5&&p.ai?`<div class="sum"><b>AI</b>${p.ai}</div>`:""}
+  ${feels.length>=5&&p.ai?`<div class="sum"><b>AI</b>${esc(p.ai)}</div>`:""}
   <ul class="feels" id="feels">${feels.map((f,i)=>feelHTML(p,f,i)).join("")}</ul>
   </div>`;
 }
 function feelHTML(p,f,i){
-  const ph=allPhotos(p)[f.p]||allPhotos(p)[0];const key=`f${p.id}.${f.mine?"m":""}${i}`;
-  return `<li data-p="${f.p}"><img class="th" src="${ph.local||photo(ph.f,false)}" alt="" loading="lazy" data-go="${f.p}">
-    <div><div class="nm">${f.who}</div><div class="tx">${f.t}</div></div>
-    <button class="mt ${metoo[key]?"on":""}" data-k="${key}" data-b="${f.n||0}">나도 ${metooCount(key,f.n||0)||""}</button></li>`;
+  const k=num(f.p),ph=allPhotos(p)[k]||allPhotos(p)[0];const key=esc(`f${pid(p.id)}.${f.mine?"m":""}${num(i)}`),n=num(f.n);
+  return `<li data-p="${k}"><img class="th" src="${src(ph,false)}" alt="" loading="lazy" data-go="${k}">
+    <div><div class="nm">${esc(f.who)}</div><div class="tx">${esc(f.t)}</div></div>
+    <button class="mt ${metoo[key]?"on":""}" data-k="${key}" data-b="${n}">나도 ${metooCount(key,n)||""}</button></li>`;
 }
 function openPost(id,coverEl){
   const p=POSTS.find(x=>x.id==id);if(!p)return;
@@ -611,7 +618,7 @@ const sayIn=$("#sayIn"),sayGo=$("#sayGo");
 sayIn.addEventListener("input",()=>sayGo.classList.toggle("on",sayIn.value.trim().length>0));
 function sendFeel(){
   const t=sayIn.value.trim();if(!t||!cur)return;
-  const f={who:"나",t:t.replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c])),p:idx,n:0,mine:1};
+  const f={who:"나",t,p:idx,n:0,mine:1};
   (myFeels[cur.id]=myFeels[cur.id]||[]).push(f);store.set("feels",myFeels);like(cur,2);
   sayIn.value="";sayGo.classList.remove("on");sayIn.blur();
   const all=allFeels(cur);const li=document.createElement("div");li.innerHTML=feelHTML(cur,f,all.length-1-cur.feels.length);
@@ -622,10 +629,22 @@ sayGo.onclick=sendFeel;
 sayIn.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();sendFeel()}});
 
 /* 같은 길을 다녀온 사람이 + 로 사진을 이어 붙인다 */
-$("#addFile").onchange=e=>{
-  if(!cur)return;const files=[...e.target.files];e.target.value="";if(!files.length)return;
-  cur._added=cur._added||[];
-  files.forEach((f,i)=>cur._added.push({local:URL.createObjectURL(f),at:Math.min(1,.15+.7*(i+1)/(files.length+1)),by:"나"}));
+// 사진에 찍힌 자리가 이 길 가까이면 그 자리에, 아니면 글에만
+function nearAt(pts,lat,lng){
+  if(!pts||pts.length<2||lat==null)return null;
+  let L=0,best=1/0,bi=0;const cd=[0];
+  for(let i=1;i<pts.length;i++){L+=km(pts[i-1],pts[i]);cd.push(L)}
+  pts.forEach((q,i)=>{const d=km(q,[lat,lng]);if(d<best){best=d;bi=i}});
+  return best<.5&&L?Math.max(.01,Math.min(.99,cd[bi]/L)):null;
+}
+$("#addFile").onchange=async e=>{
+  if(!cur)return;const p=cur,files=[...e.target.files];e.target.value="";if(!files.length)return;
+  let items;
+  try{items=[];for(const f of files)items.push(await RoadStore.makePhoto(f));
+    items.forEach((x,i)=>{x.by="나";x.at=nearAt(p.pts,x.lat,x.lng);if(x.at==null)x.at=Math.min(1,.15+.7*(i+1)/(files.length+1))});
+    await RoadStore.addPhotos(p.id,items);
+  }catch(err){toast("저장하지 못했어요");return}
+  cur._added=(cur._added||[]).concat(items);
   cur._added.sort((a,b)=>a.at-b.at);
   const last=allPhotos(cur).length-1;
   $("#post").innerHTML=postHTML(cur);bindPost(cur);idx=0;dotF=cur.photos[0].at;
@@ -694,7 +713,7 @@ function renderWords(){
   $("#words").innerHTML=ws.map(([w],i)=>`<button data-w="${w}" style="font-size:${i<4?34:i<10?26:20}px">${w}</button>`).join("");
 }
 function match(p,q){
-  const hay=[p.title.replace(/<br>/g," "),p.story,p.mode,p.tags.join(" "),p.feels.map(f=>f.t).join(" ")].join(" ");
+  const hay=[p.title.replace(/\n/g," "),p.story,p.mode,p.tags.join(" "),p.feels.map(f=>f.t).join(" ")].join(" ");
   return q.split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
 }
 function runFind(q){
@@ -727,20 +746,23 @@ const FONTS=[ // Aa를 누를 때마다 바뀐다 (Pretendard + 명조)
   {f:"var(--serif)",w:400,ls:".12em",lh:1.3,v:1}
 ];
 const COLORS=["#fff","#000","var(--red)"];
+// 서버에서 온 표지 모양도 숫자만 받는다
+const clamp=(v,a,b,d)=>Math.max(a,Math.min(b,num(v,d)));
+function cvOk(c){c=c||{};return{x:clamp(c.x,0,100,50),y:clamp(c.y,0,100,80),size:clamp(c.size,2,30,10),font:clamp(c.font,0,FONTS.length-1,0)|0,color:clamp(c.color,0,COLORS.length-1,0)|0,px:clamp(c.px,0,100,50),py:clamp(c.py,0,100,50),zoom:clamp(c.zoom,1,3,1)}}
 function titleStyle(c){
-  const F=FONTS[c.font]||FONTS[0];
+  c=cvOk(c);const F=FONTS[c.font]||FONTS[0];
   const al=c.x<36?"left":c.x>64?"right":"center"; // 놓인 자리에 맞춰 앱이 정렬
   return `left:${c.x}%;top:${c.y}%;font-size:calc(1cqi * ${c.size});color:${COLORS[c.color]};font-family:${F.f};font-weight:${F.w};letter-spacing:${F.ls};line-height:${F.lh};text-align:${al};${F.v?"writing-mode:vertical-rl;":""}`;
 }
-function imgStyle(c){return `object-position:${c.px}% ${c.py}%;transform:scale(${c.zoom});transform-origin:${c.px}% ${c.py}%`}
+function imgStyle(c){c=cvOk(c);return `object-position:${c.px}% ${c.py}%;transform:scale(${c.zoom});transform-origin:${c.px}% ${c.py}%`}
 function scrim(c){ // 글자가 묻히지 않게 앱이 알아서 옅게 깐다
+  c=cvOk(c);
   const k=c.color===1?"255,255,255":"0,0,0",a=c.color===1?.45:.42;
   if(FONTS[c.font]&&FONTS[c.font].v) return `linear-gradient(to ${c.x>50?"left":"right"},rgba(${k},${a}),rgba(${k},0) 45%)`;
   if(c.y<38) return `linear-gradient(to bottom,rgba(${k},${a}),rgba(${k},0) 45%)`;
   if(c.y>62) return `linear-gradient(to top,rgba(${k},${a}),rgba(${k},0) 45%)`;
   return `rgba(${k},${a*.45})`;
 }
-const esc=t=>t.replace(/[<>&"]/g,ch=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[ch]));
 
 // 예시 이동 기록 (2단계에서 실제 기록 화면이 이 앞에 붙는다)
 const SAMPLE={mode:"등산",min:312,km:12.4,shape:"zig",seed:777,lat:35.31,lng:127.7,tags:["산","능선","가을","혼자"],when:["낮","저녁"],
@@ -765,26 +787,41 @@ function edDraw(){
   $("#edCol i").style.background=COLORS[c.color];
 }
 function edStrip(){
-  $("#edStrip").innerHTML=ED.photos.map((x,i)=>`<button class="${i===ED.cover?"on":""}" data-i="${i}"><img src="${src(x,false)}" alt=""></button>`).join("")+
+  const many=ED.photos.length>1;
+  $("#edStrip").innerHTML=ED.photos.map((x,i)=>`<button class="${i===ED.cover?"on":""}" data-i="${i}"><img src="${src(x,false)}" alt="">${i===ED.cover&&many?`<i class="rm" data-rm="${i}" aria-label="빼기"></i>`:""}</button>`).join("")+
     `<button class="add" id="edAdd" aria-label="사진 더하기">${ICON.plus}</button>`;
 }
 $("#edStrip").onclick=e=>{
   if(e.target.closest("#edAdd")){$("#edFile").click();return}
+  const rm=e.target.closest("[data-rm]");
+  if(rm){ED.photos.splice(+rm.dataset.rm,1);ED.cover=Math.min(ED.cover,ED.photos.length-1);ED.cv.px=50;ED.cv.py=50;ED.cv.zoom=1;edStrip();edDraw();return}
   const b=e.target.closest("[data-i]");if(!b)return;
   ED.cover=+b.dataset.i;ED.cv.px=50;ED.cv.py=50;ED.cv.zoom=1;edStrip();edDraw();
 };
 $("#edFile").onchange=async e=>{
   const files=[...e.target.files];e.target.value="";if(!files.length||!ED)return;
-  for(const f of files){const d=await shrink(f);if(d)ED.photos.push({local:d,at:0})}
-  ED.photos.forEach((x,i)=>{if(!x.f)x.at=Math.min(.98,(i+.5)/ED.photos.length)});
-  ED.photos.sort((a,b)=>a.at-b.at);
-  ED.cover=ED.photos.length-1;ED.cv.px=50;ED.cv.py=50;ED.cv.zoom=1;edStrip();edDraw();
+  const ed=ED;
+  for(const f of files){try{ed.photos.push(await RoadStore.makePhoto(f))}catch(err){toast("저장하지 못했어요")}}
+  if(ED!==ed)return;
+  const last=ED.photos[ED.photos.length-1];
+  placePhotos(ED.rec,ED.photos);
+  ED.cover=Math.max(0,ED.photos.indexOf(last));ED.cv.px=50;ED.cv.py=50;ED.cv.zoom=1;edStrip();edDraw();
 };
-function shrink(file){ // 휴대폰 사진을 1080px로 줄여서 이 휴대폰에 저장
-  return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();
-    im.onload=()=>{const k=Math.min(1,1080/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;
-      c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};
-    im.onerror=()=>res(null);im.src=u});
+/* 기록한 길에 붙인 사진: 찍은 시각(없으면 찍은 자리)으로 길 위 자리를 찾고, 찍은 순서대로.
+   길에서 찾지 못한 사진은 글에만 들어간다(at 없음) */
+function placePhotos(rec,list){
+  const pts=rec.pts,tt=rec.tt;
+  for(const x of list){
+    if(x.f||x.fixed)continue;
+    let at=null;
+    if(x.t&&tt&&tt.length===pts.length&&x.t>=tt[0]-600000&&x.t<=tt[tt.length-1]+600000){
+      let L=0;const cd=[0];for(let i=1;i<pts.length;i++){L+=km(pts[i-1],pts[i]);cd.push(L)}
+      let k=0;while(k<tt.length-1&&tt[k]<x.t)k++;at=L?Math.max(.01,Math.min(.99,cd[k]/L)):null;
+    }
+    if(at==null)at=nearAt(pts,x.lat,x.lng);
+    x.at=at;
+  }
+  list.sort((a,b)=>(a.at??2)-(b.at??2)||(a.t||0)-(b.t||0));
 }
 $("#edAa").onclick=()=>{ED.cv.font=(ED.cv.font+1)%FONTS.length;edDraw()};
 $("#edCol").onclick=()=>{ED.cv.color=(ED.cv.color+1)%COLORS.length;edDraw()};
@@ -841,26 +878,36 @@ $("#edX").onclick=()=>history.back();
   T.addEventListener("blur",()=>{T.contentEditable="false";T.classList.remove("edit");if(T.innerText.length>40)T.textContent=T.innerText.slice(0,40)});
 })();
 
-// 올리기: 화살표 하나
-let mine=store.get("mine",[]);
-$("#edGo").onclick=()=>{
-  if(!ED)return;const T=$("#edT");T.blur();
-  const title=esc(T.innerText.replace(/\n+$/,"")).replace(/\n/g,"<br>");
+// 올리기: 화살표 하나. 저장이 끝나야 닫는다. 못 하면 쓴 것을 그대로 두고 알린다
+let posting=false;
+$("#edGo").onclick=async()=>{
+  if(!ED||posting)return;const T=$("#edT");T.blur();
+  const title=T.innerText.replace(/\n+$/,"").slice(0,40);
   const S=ED.rec;
   const p={id:"m"+Date.now(),made:Date.now(),title,cv:{...ED.cv},cover:ED.cover,by:"나",mode:ED.mode,min:S.min,last:0,km:S.km,
-    shape:S.shape||"line",seed:(S.seed||1)+mine.length,lat:S.lat,lng:S.lng,pts:S.pts,tags:S.tags,when:S.when,metoo:0,pop:0,
-    story:esc($("#edSay").value.trim()),photos:ED.photos.map(x=>({...x})),feels:[]};
-  mine.unshift(p);POSTS.unshift(p);
-  try{store.set("mine",mine)}catch(e){}
+    lat:S.lat,lng:S.lng,pts:S.pts,gaps:S.gaps,region:S.region,near:S.near,tags:S.tags||[],when:S.when||[],metoo:0,pop:0,
+    story:$("#edSay").value.trim(),photos:ED.photos.map(x=>({...x})),feels:[]};
+  posting=true;$("#edGo").disabled=true;
+  try{await RoadStore.savePost(p)}catch(err){posting=false;$("#edGo").disabled=false;toast("저장하지 못했어요");return}
+  posting=false;$("#edGo").disabled=false;
+  POSTS.unshift(p);
+  if(S.onSaved)S.onSaved();
   history.back();tab="rec";document.querySelectorAll(".top .tab").forEach(x=>x.classList.toggle("on",x.dataset.tab==="rec"));
   showView("home");const n=document.querySelector(`.cv[data-id="${p.id}"]`);if(n)n.classList.add("fresh");
 };
 
 // 사진을 못 불러오면 회색 칸으로 둔다
 addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.style.visibility="hidden"},true);
-POSTS.unshift(...mine);
 renderFeed();
-const m=location.hash.match(/^#p\/(\w+)/);if(m){history.replaceState(null,"",location.pathname);openPost(m[1],document.querySelector(`.cv[data-id="${m[1]}"]`))}
+// 이 휴대폰에 저장한 글·이어 붙인 사진을 불러온다
+(async()=>{
+  try{
+    const mine=await RoadStore.loadPosts();POSTS.unshift(...mine);
+    const add=await RoadStore.loadAdded();for(const p of POSTS)if(add[p.id])p._added=add[p.id];
+  }catch(e){toast("불러오지 못했어요")}
+  refresh();
+  const m=location.hash.match(/^#p\/([\w-]+)/);if(m){history.replaceState(null,"",location.pathname+location.search);openPost(m[1],document.querySelector(`.cv[data-id="${m[1]}"]`))}
+})();
 </script>
 <script src="record.js"></script>
 </body>
