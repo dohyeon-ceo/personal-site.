@@ -40,3 +40,11 @@
 - 성장성·경쟁력 (참고 지표, 비교 점수에 안 들어감): `grossM`·`grossMPrev` 매출총이익률, `rdR` 연구개발/매출, `rpo`·`rpoG` 수주잔고(RevenueRemainingPerformanceObligation, 시점 값), `quarterly.yoy` 분기 매출 전년 동기 대비. 업종 매출 점유율·순위는 화면 `prepare`에서 계산.
 - Yahoo 요청은 순차 + 간격을 두고, 429 응답에는 기다렸다 재시도한다. User-Agent나 호스트를 바꿔가며 제한을 우회하지 않는다.
 - 로컬 실행: `python3 stock-dashboard/scripts/fetch_data.py --out stock-dashboard/site/data.json` 후 `python3 -m http.server -d stock-dashboard/site 8000`
+
+## road-sns (길 위의 시간)
+
+- `road-sns/index.html` 화면, `road-sns/data.js` 예시 게시물 16개와 사진 목록. 서버·로그인 없음, 사용자 기록은 휴대폰 `localStorage`(`road.*`)에만.
+- 원칙: 안내·도움말·예시 문구 없음, 사용자에게 고르게 하지 않음(이동수단은 틀렸을 때만 글자를 눌러 고침), 특정 지역을 제목·메뉴로 쓰지 않음, 첫 화면에 지도·경로 없음. 색은 흰·검·회색과 빨강 하나, 이모지·일러스트·둥근 상자·그림자 장식 금지. 글꼴 Pretendard, 표지 제목만 명조.
+- 사진은 Wikimedia Commons를 직접 불러온다(500px·960px 표준 크기). 출처는 첫 화면 맨 아래 '사진 출처'. 이 작업 환경에서는 위키미디어가 연속 내려받기를 막으니 천천히 받는다.
+- 조용한 규칙: 막힘·위험 신고 2건이면 추천·근처에서 빠짐(`visible`), `restricted` 경로는 공개 안 함, 속도 순위 없음, 결제·광고 없음.
+- 진행 순서: ① 첫 화면·게시물 ② 기록 화면 ③ 찾기·내 기록. 사용자가 좋다고 해야 다음 단계로 간다. 기록·찾기·내 기록 버튼은 지금 자리만 있다.

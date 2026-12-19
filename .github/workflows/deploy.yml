@@ -57,6 +57,7 @@ jobs:
           cp index.html _site/
           cp -r stock-dashboard/site _site/stock-dashboard
           cp -r youtube-script _site/youtube-script
+          cp -r road-sns _site/road-sns
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
