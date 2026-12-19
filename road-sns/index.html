@@ -375,7 +375,7 @@ let taste=store.get("taste",{});       // 취향: 태그별 무게
 let saved=store.get("saved",[]);       // 책갈피
 let metoo=store.get("metoo",{});       // 게시물·감정에 누른 '나도'
 let myFeels=store.get("feels",{});     // 내가 남긴 마음
-let myReports=store.get("reports",{}); // 내가 보낸 막힘·위험
+let hiddenIds=new Set();               // 막힌 길·위험한 길·신고로 내 화면에서 숨긴 글 (기록은 store.js)
 function like(post,w){ for(const t of post.tags) taste[t]=(taste[t]||0)+w; store.set("taste",taste); }
 
 /* ---------- 경로 모양 (예시: 실제 위치 대신 만든 선) ---------- */
@@ -418,8 +418,9 @@ const screenPts=p=>routeGeo(p).map(([la,ln])=>[ln*Math.cos(p.lat*Math.PI/180),-l
 const path=pts=>"M"+pts.map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L");
 
 /* ---------- 뒤에서 조용히 작동하는 규칙 ---------- */
-const flags=p=>(p.reports||0)+(myReports[p.id]?1:0);
+const flags=p=>(p.reports||0);
 function visible(p){
+  if(hiddenIds.has(p.id)) return false; // 내가 숨긴 글
   if(p.restricted) return false;   // 출입금지·군사시설에 겹치는 경로는 공개하지 않음
   if(flags(p)>=2) return false;    // 막힘·위험 신고 2건이면 추천에서 빼고 사람이 확인
   return true;
@@ -669,7 +670,13 @@ $("#sheet").onclick=e=>{
   if(e.target.classList.contains("dim")){$("#sheet").classList.remove("open");return}
   const b=e.target.closest("button");if(!b)return;$("#sheet").classList.remove("open");
   const r=b.dataset.r;if(!r||!cur)return;
-  if(r==="blocked"||r==="danger"){myReports[cur.id]=r;store.set("reports",myReports)}
+  const p=cur;
+  RoadStore.hide(p.id,r).then(()=>{
+    hiddenIds.add(p.id);toast("이 글을 숨겼어요");
+    if($("#post").classList.contains("open"))history.back();
+    refresh();
+  },()=>toast("저장하지 못했어요"));
+  return;
   toast("전했어요");
   if(!visible(cur)) renderFeed();
 };
@@ -694,7 +701,7 @@ function showView(v){
 }
 function renderMe(){
   document.querySelectorAll(".mehd button").forEach(b=>b.classList.toggle("on",b.dataset.me===meTab));
-  const list=meTab==="mine"?POSTS.filter(p=>p.made).sort((a,b)=>b.made-a.made):saved.map(id=>POSTS.find(p=>p.id===id)).filter(Boolean).reverse();
+  const list=meTab==="mine"?POSTS.filter(p=>p.made).sort((a,b)=>b.made-a.made):saved.map(id=>POSTS.find(p=>p.id===id)).filter(p=>p&&!hiddenIds.has(p.id)).reverse();
   let h=list.map(p=>coverHTML(p,"xs")).join("");
   if(meTab==="mine"&&!list.length)h=`<button class="new" id="meNew" aria-label="기록"><i></i></button>`;
   $("#meGrid").innerHTML=h;
@@ -903,6 +910,7 @@ renderFeed();
 (async()=>{
   try{
     const mine=await RoadStore.loadPosts();POSTS.unshift(...mine);
+    for(const h of await RoadStore.hiddenList())hiddenIds.add(h.id);
     const add=await RoadStore.loadAdded();for(const p of POSTS)if(add[p.id])p._added=add[p.id];
   }catch(e){toast("불러오지 못했어요")}
   refresh();

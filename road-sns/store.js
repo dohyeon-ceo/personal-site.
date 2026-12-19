@@ -188,6 +188,9 @@ let migrated=null;
 function migrate(){
   if(migrated)return migrated;
   migrated=(async()=>{
+    // 예전에 보낸 막힘·위험도 숨긴 글 기록으로
+    const rep=kv.get("reports",null);
+    if(rep&&typeof rep==="object"){try{for(const id in rep)await hide(id,rep[id]);kv.del("reports")}catch(e){}}
     const old=kv.get("mine",null);if(!Array.isArray(old)||!old.length){if(old)kv.del("mine");return}
     for(const p of old){
       try{
