@@ -296,6 +296,12 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .sr-v { text-align: right; font-weight: 700; }
 .sr-v small { display: block; font-weight: 400; color: var(--text-3); font-size: 11px; }
 .sr-note { font-size: 11.5px; color: var(--text-3); margin: 6px 4px 0; }
+.hi52 { margin-top: 10px; font-size: 12px; color: var(--text-2); }
+.hi52-t b { color: var(--text); }
+.ruler { position: relative; height: 26px; margin: 4px 6px 0; border-top: 2px solid var(--grid); }
+.ruler .tk { position: absolute; top: -6px; width: 1px; height: 10px; background: var(--text-3); }
+.ruler .tl { position: absolute; top: 6px; transform: translateX(-50%); font-size: 10px; color: var(--text-3); font-style: normal; }
+.ruler .dot { position: absolute; top: -7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--text); border: 2px solid var(--surface); }
 .peer { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); cursor: pointer; text-decoration: none; color: inherit; }
 .peer:first-child { border-top: 0; }
 .peer .who .t { font-size: 14px; }
@@ -512,7 +518,6 @@ function prepare(rows) {
     if (p.opM >= 0.75 && r.opM > 0) b.push(["g", "고수익"]);
     if (r.shareRank && r.shareRank[0] === 1 && r.shareRank[1] >= 3) b.push(["g", "세부분야 매출 1위"]);
     if (r.ni != null && r.ni < 0) b.push(["b", "적자"]);
-    if (r.hi52 && r.price && r.price / r.hi52 - 1 <= -0.3) b.push(["", `52주 고점 대비 ${pct(r.price / r.hi52 - 1)}`]);
     r.badges = b;
   });
 }
@@ -752,6 +757,18 @@ function renderMap(el, rows) {
   el.querySelectorAll("[data-y]").forEach((b) => b.onclick = () => { ui.yMetric = b.dataset.y; renderMap(el, rows); });
 }
 
+// ---------------- 52주 고점 대비: 얼마나 빠졌나 보는 자 (판정·색·배지 없음) ----------------
+// 왼쪽 0%(고점) → 오른쪽 −50%. 눈금 −15 / −25 / −35는 길이를 재는 표시일 뿐이에요.
+function hiRuler(r) {
+  if (r.price == null || r.hi52 == null) return '<div class="hi52 num"><span class="muted">52주 고점 확인 못 함</span></div>';
+  const v = r.hi52Pct ?? (r.price / r.hi52 - 1);
+  const x = (p) => Math.min(100, Math.max(0, -p / 0.5 * 100));
+  const ticks = [-0.15, -0.25, -0.35].map((t) => '<i class="tk" style="left:' + x(t) + '%"></i><span class="tl" style="left:' + x(t) + '%">' + Math.round(t * 100) + "%</span>").join("");
+  return '<div class="hi52 num"><div class="hi52-t">현재가 ' + price(r.price) + " · 52주 고점 " + price(r.hi52) + " · 고점 대비 <b>" + pct(v) + "</b></div>" +
+    '<div class="ruler" aria-hidden="true"><span class="tl" style="left:0">0%</span>' + ticks + '<span class="tl" style="left:100%">−50%</span>' +
+    '<i class="dot" style="left:' + x(v) + '%"></i></div></div>';
+}
+
 // ---------------- 기업 목록 (모바일 카드 / PC 표) ----------------
 function pbar(p) {
   if (p == null) return `<div class="pbar"><div class="mid"></div></div>`;
@@ -773,6 +790,7 @@ function card(r, rankNo) {
     <div class="mrows num">
       ${METRICS.map((m) => `<div class="mrow"><span class="k">${m.label}</span><span class="v">${m.fmt(r)}</span>${pbar(r.pctl?.[m.k])}<span class="r">${r.rank?.[m.k] ? `${r.rank[m.k][0]}위/${r.rank[m.k][1]}` : ""}</span></div>`).join("")}
     </div>
+    ${hiRuler(r)}
     ${r.badges.length ? `<div class="badges">${r.badges.map(([c, t]) => `<span class="badge ${c}">${esc(t)}</span>`).join("")}</div>` : ""}
   </div>`;
 }
@@ -1236,6 +1254,7 @@ function pageCompany(r) {
           ${(r.ix || []).length ? `<div class="toppicks" style="margin-top:6px">${r.ix.map((k) => `<span class="pill">${esc(ixName(k))}</span>`).join("")}</div>` : ""}
           <div class="px num">${price(r.price)}<small>${pctC(r.chg1y)} <span class="muted" style="font-weight:400">1년</span></small></div>
           <div class="muted num" style="font-size:13px">시가총액 ${money(r.mcap)}</div>
+          ${hiRuler(r)}
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
           ${starBtn(r.t)}

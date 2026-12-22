@@ -1001,6 +1001,7 @@ def main() -> int:
             "t": c["t"], "n": c["n"], "s": c["s"], "sub": c["sub"],
             "ix": [k for k in ("sp", "ndx", "dji") if c["t"] in members.get(k, ())],
             "price": rnd(price, 2), "chg1y": rnd(p.get("chg1y")), "hi52": rnd(p.get("hi52"), 2),
+            "hi52Pct": rnd(price / p["hi52"] - 1) if price and p.get("hi52") else None,
             "mcap": round(mcap) if mcap else None,
             "pe": rnd(pe, 2), "eps": rnd(eps, 3), "epsG": rnd(f.get("epsG")),
             "rev": f.get("rev"), "revG": rnd(f.get("revG")), "rev3y": rnd(f.get("rev3y")),
