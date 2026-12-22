@@ -233,6 +233,8 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .why-bar { height: 6px; border-radius: 3px; background: var(--surface-2); margin: 6px 0 4px; overflow: hidden; }
 .why-bar div { height: 100%; background: var(--accent); border-radius: 3px; }
 .why-how { font-size: 12px; color: var(--text-3); }
+.cmpline { font-size: 12px; color: var(--text-3); margin-top: 8px; }
+.score .cmpk { font-size: 10px; }
 .why-row.tap { cursor: pointer; }
 .why-tog { margin-left: 8px; font-size: 12px; color: var(--accent); font-weight: 600; white-space: nowrap; align-self: center; }
 .why-chart { margin-top: 8px; padding: 8px 0 2px; border-top: 1px dashed var(--border); }
@@ -443,26 +445,39 @@ function prepare(rows) {
     r.grpWhy = subCount[r.sub] >= 5 ? "" : `${subKo(r.sub)} 기업이 비교 대상 중 ${subCount[r.sub]}개뿐이라 ${secKo(r.s)} 전체와 비교했어요.`;
     (groups[r.grp] ||= []).push(r);
   });
+  // ---- 비교 점수 규칙 v2 (fetch_data.py add_current_scores와 똑같이 맞춘다) ----
+  //  - 같은 업종 그룹 안에서, 최근 분기 결산일(asOf)이 ±45일 안인 회사끼리만 견준다
+  //  - 지표마다 값이 있는 비교 회사가 3곳 미만이면 그 지표는 빼고 '—' (50으로 채우지 않음)
+  //  - 지표가 2개 미만이면 직전 분기 점수(분기 추이 v2)로 되돌리고, 그 분기를 비교 기준으로 적는다
+  const CMP_DAYS = 45, CMP_MIN = 3;
+  const dnum = (x) => x ? Date.parse(x + "T00:00:00Z") / 864e5 : null;
   for (const members of Object.values(groups)) {
-    const med = {};
-    for (const m of METRICS) {
-      // PER: 흑자 기업끼리 낮은 순. 적자는 최하위 취급
-      const vals = members.filter((r) => r[m.k] != null).sort((a, b) => (a[m.k] - b[m.k]) * -m.better);
-      med[m.k] = median(vals.map((r) => r[m.k]));
-      const n = vals.length;
-      vals.forEach((r, i) => {
-        r.rank ||= {}; r.pctl ||= {};
-        r.rank[m.k] = [i + 1, n];
-        r.pctl[m.k] = n > 1 ? 1 - i / (n - 1) : 0.5;
-      });
-      if (m.k === "pe") members.filter((r) => r.pe == null && r.ni != null && r.ni < 0).forEach((r) => { (r.pctl ||= {}).pe = 0; });
-    }
     members.forEach((r) => {
-      r.grpMed = med; r.grpN = members.length;
+      const me = dnum(r.asOf);
+      const comps = me == null ? [] : members.filter((x) => x.asOf && Math.abs(dnum(x.asOf) - me) <= CMP_DAYS);
+      r.cmpN = comps.length; r.grpN = members.length;
+      r.rank = {}; r.pctl = {}; r.short = {}; r.grpMed = {};
+      for (const m of METRICS) {
+        // PER: 흑자 기업끼리 낮은 순. 적자는 최하위(0점)
+        const vals = comps.filter((x) => x[m.k] != null).sort((a, b) => (a[m.k] - b[m.k]) * -m.better);
+        const n = vals.length;
+        r.grpMed[m.k] = median(vals.map((x) => x[m.k]));
+        if (n < CMP_MIN) { r.short[m.k] = n; continue; }
+        const i = vals.indexOf(r);
+        if (i >= 0) { r.rank[m.k] = [i + 1, n]; r.pctl[m.k] = 1 - i / (n - 1); }
+        else if (m.k === "pe" && r.pe == null && r.ni != null && r.ni < 0) r.pctl.pe = 0;
+      }
       r.pts = {};
-      METRICS.forEach((m) => { if (r.pctl?.[m.k] != null) r.pts[m.k] = Math.round(r.pctl[m.k] * 100); });
+      METRICS.forEach((m) => { if (r.pctl[m.k] != null) r.pts[m.k] = Math.round(r.pctl[m.k] * 100); });
       const ps = Object.values(r.pts);
       r.score = ps.length >= 2 ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
+      r.scoreQ = r.asOf; r.scoreFallback = false;
+      const s2 = r.sh?.s2;
+      if (r.score == null && s2) {
+        for (let i = s2.length - 1; i >= Math.max(0, s2.length - 2); i--) {
+          if (s2[i] != null) { r.score = s2[i]; r.scoreQ = r.sh.e[i]; r.cmpN = r.sh.n2[i]; r.scoreFallback = true; break; }
+        }
+      }
     });
   }
   // ---- 성장성·경쟁력: 업종 그룹 안 순위 (비교 점수에는 넣지 않음) ----
@@ -753,7 +768,7 @@ function card(r, rankNo) {
         <span class="en">${esc(r.n)}</span>
         <div class="meta num">${esc(subKo(r.sub))} · ${money(r.mcap)} · ${price(r.price)} ${pctC(r.chg1y)}<span class="muted" style="font-size:11px"> 1년</span></div>
       </div>
-      <div class="score"><div class="v num">${r.score ?? "–"}</div><div class="k">비교 점수</div></div>
+      <div class="score"><div class="v num">${r.score ?? "–"}</div><div class="k">비교 점수</div><div class="k cmpk">${r.score == null ? "확인 못 함" : `${r.cmpN}곳 중`}</div></div>
     </div>
     <div class="mrows num">
       ${METRICS.map((m) => `<div class="mrow"><span class="k">${m.label}</span><span class="v">${m.fmt(r)}</span>${pbar(r.pctl?.[m.k])}<span class="r">${r.rank?.[m.k] ? `${r.rank[m.k][0]}위/${r.rank[m.k][1]}` : ""}</span></div>`).join("")}
@@ -761,7 +776,7 @@ function card(r, rankNo) {
     ${r.badges.length ? `<div class="badges">${r.badges.map(([c, t]) => `<span class="badge ${c}">${esc(t)}</span>`).join("")}</div>` : ""}
   </div>`;
 }
-const LEGEND = `<div class="legend-line">막대 = 같은 업종 안 위치 ${pbar(0.8)} 오른쪽일수록 좋음 · 가운데 선 = 업종 중앙 · 순위: PER은 낮을수록, 나머지는 높을수록 1위</div>`;
+const LEGEND = `<div class="legend-line"><b>FIT 점수는 같은 비교 그룹 안의 순위예요</b> (결산일이 ±45일 안인 같은 업종 회사끼리) · 막대 = 같은 업종 안 위치 ${pbar(0.8)} 오른쪽일수록 좋음 · 가운데 선 = 업종 중앙 · 순위: PER은 낮을수록, 나머지는 높을수록 1위</div>`;
 
 function renderList(el, rows, ranked) {
   if (!rows.length) { el.innerHTML = ""; return; }
@@ -855,20 +870,28 @@ function pageWatch() {
   draw();
 }
 
+// 비교 기준 분기 표시: "2026-12-03" → 2026.12.03
+const fmtQ = (x) => !x ? "–" : /^\d{4}Q\d$/.test(x) ? qLong(x) : x.replace(/-/g, ".");
+const SCORE_NOTE = "FIT 점수는 같은 비교 그룹 안의 순위예요";
+const cmpLine = (r) => r.score == null ? "비교 기준 확인 못 함" : `비교 기준 ${fmtQ(r.scoreQ)} 결산 분기 · 비교 ${r.cmpN}곳`;
+
 // ---------------- 점수 근거 ----------------
 function scoreWhy(r, myPos) {
   const rows = METRICS.map((m) => {
     const sc = r.pts?.[m.k], rk = r.rank?.[m.k];
     let how;
     if (m.k === "pe" && r.pe == null && r.ni != null && r.ni < 0) how = "적자라 PER을 계산할 수 없어 0점";
-    else if (sc == null) how = "데이터가 없어 점수에서 제외";
+    else if (r.short?.[m.k] != null && r[m.k] != null) how = `같은 시기 결산 비교 회사가 ${r.short[m.k]}곳뿐(3곳 미만)이라 점수에서 제외 — 확인 못 함`;
+    else if (sc == null) how = "데이터가 없어 점수에서 제외 — 확인 못 함";
     else how = `${rk[1]}개 중 ${rk[0]}위 (${m.rule})`;
     return { m, sc, how };
   });
   const used = rows.filter((x) => x.sc != null);
-  const formula = used.length >= 2
+  const formula = r.scoreFallback
+    ? `지금은 비교할 항목이 2개 미만이라, 직전 분기(${fmtQ(r.scoreQ)}) 점수 <b>${r.score}점</b>을 보여줘요.`
+    : used.length >= 2
     ? `(${used.map((x) => x.sc).join(" + ")}) ÷ ${used.length} = <b>${r.score}점</b>`
-    : "비교할 항목이 2개 미만이라 점수를 매기지 않았어요.";
+    : "비교할 항목이 2개 미만이라 점수를 매기지 않았어요 (확인 못 함).";
   const sorted = used.slice().sort((a, b) => b.sc - a.sc);
   const strong = sorted.filter((x) => x.sc >= 60), weak = sorted.filter((x) => x.sc < 40).reverse();
   const summary = [
@@ -890,7 +913,7 @@ function scoreWhy(r, myPos) {
       <div class="num">비교 점수 = 항목 점수의 평균 · ${formula}</div>
       ${summary ? `<div style="margin-top:6px">${summary}</div>` : ""}
       <div class="muted" style="margin-top:6px">항목 점수 = 같은 업종 안에서의 위치를 0~100점으로 바꾼 값 (1위 100점, 꼴찌 0점).
-        비교 대상: ${esc(r.grpLabel)} ${r.grpN}개${r.grpWhy ? ` — ${esc(r.grpWhy)}` : ""} 이 안에서 점수 ${myPos}위.</div>
+        비교 그룹: ${esc(r.grpLabel)} ${r.grpN}개${r.grpWhy ? ` — ${esc(r.grpWhy)}` : ""} 이 중 결산일이 ±45일 안인 <b>${r.cmpN}곳</b>끼리 견줬어요 (비교 기준 ${fmtQ(r.scoreQ)} 결산 분기).</div>
     </div></div>`;
 }
 
@@ -935,7 +958,7 @@ function trendSvg(qs, vals, tipOf, now) {
 // 주가 선 위에, 각 분기 말 자리에 그때 비교 점수를 동그라미 숫자로 올린다 (축은 주가 하나)
 const qEnd = (q) => { const y = +q.slice(0, 4), n = +q.slice(5); return new Date(Date.UTC(y, n * 3, 0)); };
 function priceScoreSvg(r) {
-  const px = r.px, sh = r.sh;
+  const px = r.px, sh = r.sh.s2 ? { ...r.sh, s: r.sh.s2 } : r.sh;
   const W = PC ? 560 : 360, H = 210, L = 44, R = 22, T = 20, B = 22;
   const d0 = new Date(px.d0 + "T00:00:00Z").getTime(), wk = 7 * 864e5;
   const pts = px.w.map((c, i) => ({ t: d0 + i * wk, c })).filter((p) => p.c != null);
@@ -1042,7 +1065,7 @@ function dualTrendSvg(qs, vals, pts, nowVal, nowPts, fmtAxis, fmtVal, valLabel, 
 }
 function bindWhy(r) {
   if (!r.sh) return;
-  const sh = r.sh;
+  const sh = r.sh.s2 ? { ...r.sh, s: r.sh.s2, p: r.sh.p2 } : r.sh; // 규칙 v2 점수로 그린다
   const scoreTip = (i, isNow) => isNow ? `지금 (오늘 주가 기준)<br><b>비교 점수 ${r.score ?? "–"}점</b>`
     : `${qLong(sh.q[i])}<br><b>비교 점수 ${sh.s[i] ?? "없음"}${sh.s[i] == null ? "" : "점"}</b>`;
   const box = $("#trendScore");
@@ -1198,6 +1221,7 @@ function pageCompany(r) {
           <div class="score"><div class="v num">${r.score ?? "–"}</div><div class="k">비교 점수</div></div>
         </div>
       </div>
+      <div class="cmpline num">${cmpLine(r)} · ${SCORE_NOTE}</div>
       ${r.badges.length ? `<div class="badges">${r.badges.map(([c, t]) => `<span class="badge ${c}">${esc(t)}</span>`).join("")}</div>` : ""}
     </div>
     <div class="section-title">점수 근거 <span class="hint">${r.score ?? "–"}점은 이렇게 나왔어요</span></div>
@@ -1205,7 +1229,7 @@ function pageCompany(r) {
     ${growthHtml(r)}
     <div class="section-title">업종 안에서 비교 <span class="hint">${esc(r.grpLabel)} ${r.grpN}개 중 점수 ${myPos}위</span></div>
     <div class="box"><table class="cmp num">
-      <thead><tr><th></th><th>${esc(r.t)}</th><th>업종 중앙값</th></tr></thead>
+      <thead><tr><th></th><th>${esc(r.t)}</th><th>비교 회사 중앙값</th></tr></thead>
       <tbody>${cmpRows.map(([k, v, med, rk]) => `<tr><td>${k}</td><td class="me">${v}${rk ? `<span class="rk">${rk[0]}위 / ${rk[1]}</span>` : ""}</td><td>${med}</td></tr>`).join("")}</tbody>
     </table></div>
    </div>

@@ -20,6 +20,7 @@ import gzip
 import html
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -596,9 +597,108 @@ def price_at(hist: list, e: str):
     return cand[-1] if cand else None
 
 
+# ---- 비교 점수 규칙 v2 (화면 index.html prepare와 똑같이 맞춘다) ----
+#   - 같은 업종 그룹 안에서 분기 결산일이 ±45일 안인 회사끼리만 견준다 (달력 분기 칸에 몰아넣지 않음)
+#   - 지표마다 값이 있는 비교 회사가 3곳 미만이면 그 지표는 빼고 '—' (50으로 채우지 않음)
+#   - 지표가 2개 미만이면 점수 없음 → 지금 점수는 직전 분기 점수로 되돌린다
+SCORE_RULE = {
+    "version": 2,
+    "v1": "같은 업종 그룹, 달력 분기 칸끼리 비교. 비교 회사가 1곳이면 50점 (score1, sh.s, sh.p)",
+    "v2": "같은 업종 그룹, 결산일 ±45일 안인 회사끼리 비교. 지표별 비교 회사 3곳 미만이면 제외, 50으로 채우지 않음 (score2, sh.s2, sh.p2)",
+    "cmpDays": 45,
+    "cmpMin": 3,
+}
+CMP_DAYS, CMP_MIN = 45, 3
+
+
+def rhalf(x: float) -> int:
+    """자바스크립트 Math.round와 같은 반올림 (0.5는 올림)"""
+    return int(math.floor(x + 0.5))
+
+
+def rank_pts(t: str, items: list, sign: int):
+    """items = [(회사, 값)] 값 있는 것만. 비교 회사가 CMP_MIN 미만이면 None"""
+    n = len(items)
+    if n < CMP_MIN:
+        return None
+    order = sorted(items, key=lambda x: x[1] * -sign)
+    for i, (u, _) in enumerate(order):
+        if u == t:
+            return rhalf((1 - i / (n - 1)) * 100)
+    return None
+
+
+def v2_point(t: str, cq: str, vals: dict, ends: dict, members: list):
+    """분기 추이 한 점: 이 회사의 그 분기와, 같은 그룹에서 결산일이 ±45일 안인 다른 회사의 가장 가까운 분기를 견준다"""
+    e = ends[t][cq]
+    comp = []
+    for u in members:
+        best = None
+        for ucq, ue in ends.get(u, {}).items():
+            gap = abs((d(ue) - d(e)).days)
+            if gap <= CMP_DAYS and (best is None or gap < best[0]):
+                best = (gap, ucq)
+        if best:
+            comp.append((u, best[1]))
+    pts = {}
+    for m, sign in METRIC_DIR.items():
+        items = [(u, vals[u][uq][m]) for u, uq in comp if vals[u][uq][m] is not None]
+        p = rank_pts(t, items, sign)
+        if p is not None:
+            pts[m] = p
+        elif m == "pe" and len(items) >= CMP_MIN and vals[t][cq]["pe"] is None and vals[t][cq]["loss"]:
+            pts[m] = 0  # 적자라 PER이 없으면 최하위
+    sc = rhalf(sum(pts.values()) / len(pts)) if len(pts) >= 2 else None
+    return sc, len(comp), pts
+
+
+def add_current_scores(rows: list) -> None:
+    """지금 점수 (최근 4분기 실적 + 오늘 주가). score1 = 옛 규칙, score2 = 새 규칙 + 비교 기준(scoreQ·scoreN)"""
+    sub_n = {}
+    for r in rows:
+        sub_n[r["sub"]] = sub_n.get(r["sub"], 0) + 1
+    groups = {}
+    for r in rows:
+        groups.setdefault(r["sub"] if sub_n[r["sub"]] >= 5 else r["s"], []).append(r)
+    for members in groups.values():
+        # 옛 규칙 v1: 그룹 전체, 비교 1곳이면 50
+        pc1 = {}
+        for m, sign in METRIC_DIR.items():
+            xs = sorted((r for r in members if r.get(m) is not None), key=lambda r: r[m] * -sign)
+            n = len(xs)
+            for i, r in enumerate(xs):
+                pc1.setdefault(r["t"], {})[m] = rhalf((1 - i / (n - 1) if n > 1 else 0.5) * 100)
+            if m == "pe":
+                for r in members:
+                    if r.get("pe") is None and r.get("ni") is not None and r["ni"] < 0:
+                        pc1.setdefault(r["t"], {})["pe"] = 0
+        for r in members:
+            ps = list(pc1.get(r["t"], {}).values())
+            r["score1"] = rhalf(sum(ps) / len(ps)) if len(ps) >= 2 else None
+            # 새 규칙 v2
+            comp = [x for x in members if x.get("asOf") and r.get("asOf") and abs((d(x["asOf"]) - d(r["asOf"])).days) <= CMP_DAYS]
+            pts = {}
+            for m, sign in METRIC_DIR.items():
+                items = [(x["t"], x[m]) for x in comp if x.get(m) is not None]
+                p = rank_pts(r["t"], items, sign)
+                if p is not None:
+                    pts[m] = p
+                elif m == "pe" and len(items) >= CMP_MIN and r.get("pe") is None and r.get("ni") is not None and r["ni"] < 0:
+                    pts[m] = 0
+            r["score2"] = rhalf(sum(pts.values()) / len(pts)) if len(pts) >= 2 else None
+            r["scoreQ"], r["scoreN"] = r.get("asOf"), len(comp)
+            sh = r.get("sh")
+            if r["score2"] is None and sh and sh.get("s2"):  # 직전 분기로 되돌림 (최근 2개 분기 안에서)
+                for i in range(len(sh["s2"]) - 1, max(-1, len(sh["s2"]) - 3), -1):
+                    if sh["s2"][i] is not None:
+                        r["score2"], r["scoreQ"], r["scoreN"] = sh["s2"][i], sh["e"][i], sh["n2"][i]
+                        break
+
+
 def add_score_history(rows: list, fin_by_t: dict, prices: dict) -> None:
     # 1) 회사별 · 달력 분기별 지표 값
     vals = {}  # t -> {cq: {pe, revG, epsG, opM, loss}}
+    ends = {}  # t -> {cq: 실제 분기 끝 날짜}
     for r in rows:
         q = (fin_by_t.get(r["t"]) or {}).get("_q")
         if not q:
@@ -632,6 +732,7 @@ def add_score_history(rows: list, fin_by_t: dict, prices: dict) -> None:
             if v["pe"] is not None and not 0 < v["pe"] < 2000:
                 v["pe"] = None
             per_q[cal_quarter(e)] = v
+            ends.setdefault(r["t"], {})[cal_quarter(e)] = e
         vals[r["t"]] = per_q
 
     # 2) 업종 그룹 (화면과 같은 규칙)
@@ -641,6 +742,7 @@ def add_score_history(rows: list, fin_by_t: dict, prices: dict) -> None:
     groups = {}
     for r in rows:
         groups.setdefault(r["sub"] if sub_n[r["sub"]] >= 5 else r["s"], []).append(r["t"])
+    groups_of = {t: members for members in groups.values() for t in members}
 
     # 3) 그룹 · 분기마다 순위 → 점수
     pts = {}  # (t, cq) -> {metric: 0~100}
@@ -675,7 +777,16 @@ def add_score_history(rows: list, fin_by_t: dict, prices: dict) -> None:
             for m in METRIC_DIR:
                 sh["p"][m].append(p.get(m))
                 sh["v"][m].append(rnd(v[cq][m], 4) if v[cq][m] is not None else None)
-        if any(x is not None for x in sh["s"]):
+        # ---- 규칙 v2 (옛 s·p는 그대로 두고 옆에 추가) ----
+        sh["e"] = [ends[r["t"]][cq] for cq in qs]
+        sh["s2"], sh["n2"], sh["p2"] = [], [], {m: [] for m in METRIC_DIR}
+        for cq in qs:
+            sc2, n2, p2 = v2_point(r["t"], cq, vals, ends, groups_of[r["t"]])
+            sh["s2"].append(sc2)
+            sh["n2"].append(n2)
+            for m in METRIC_DIR:
+                sh["p2"][m].append(p2.get(m))
+        if any(x is not None for x in sh["s"]) or any(x is not None for x in sh["s2"]):
             r["sh"] = sh
         # 점수와 함께 그릴 주간 주가: 첫 분기 시작 무렵부터 지금까지, 7일 간격으로 맞춘다 (d0 = 첫 날짜)
         hist = (prices.get(r["t"]) or {}).get("hist") or []
@@ -799,12 +910,14 @@ def main() -> int:
         })
 
     add_score_history(rows, fin_by_t, prices)
+    add_current_scores(rows)
     for r in rows:
         r.pop("_cik", None)
 
     payload = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "count": len(rows),
+        "scoreRule": SCORE_RULE,
         "companies": rows,
     }
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
