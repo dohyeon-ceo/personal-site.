@@ -1191,6 +1191,27 @@ function growthHtml(r) {
     "</div>";
 }
 
+// ---------------- 건전성 (빚·현금·현금흐름) — 비교 점수와 섞지 않는 참고 값 ----------------
+function healthHtml(r) {
+  const keys = ["debt", "liab", "cash", "ocfTtm", "capexTtm", "fcfTtm", "fcfQ"];
+  if (!keys.some((k) => k in r)) return ""; // 예전 데이터(필드 없음)에서는 칸을 숨긴다
+  const v = (x) => x == null ? '<span class="muted">확인 못 함</span>' : money(x);
+  const at = (x) => x ? ` <span class="muted">(${x.replace(/-/g, ".")})</span>` : "";
+  const rows = [
+    ["총차입금", v(r.debt) + at(r.debtAsOf), "갚아야 할 빌린 돈 (장기·단기 차입금, 사채)"],
+    ["총부채", v(r.liab), "재무상태표의 부채 전체 (차입금 + 외상값·미지급금 등)"],
+    ["현금", v(r.cash) + at(r.cashAsOf), "현금과 현금성 자산 (단기 투자는 빼고)"],
+    ["영업현금흐름", v(r.ocfTtm), "최근 4분기 합 · 본업으로 실제 들어온 현금"],
+    ["설비투자", v(r.capexTtm), "최근 4분기 합 · 공장·데이터센터 등에 쓴 현금"],
+    ["잉여현금흐름", v(r.fcfTtm), "최근 4분기 합 · 영업현금흐름 − 설비투자"],
+    ["최근 분기 잉여현금흐름", v(r.fcfQ) + at(r.fcfQEnd), "가장 최근 한 분기"],
+  ];
+  return '<div class="section-title">건전성 <span class="hint">빚·현금·현금흐름 · 비교 점수에는 들어가지 않는 참고 값</span></div>' +
+    '<div class="box"><table class="cmp num">' +
+    rows.map(([k, val, why]) => '<tr><td>' + k + '<span class="rk">' + why + '</span></td><td class="me">' + val + '</td></tr>').join("") +
+    '</table><div class="sr-note" style="padding:0 12px 10px">출처: 미국 SEC 공시. 회사가 쓰는 공시 항목 이름이 달라 읽지 못한 값은 0이 아니라 \'확인 못 함\'으로 보여요.</div></div>';
+}
+
 // ---------------- 기업 상세 ----------------
 function pageCompany(r) {
   setTop(`${esc(r.t)} ${esc(koName(r.t))}`, `/s/${encodeURIComponent(r.s)}`);
@@ -1227,6 +1248,7 @@ function pageCompany(r) {
     <div class="section-title">점수 근거 <span class="hint">${r.score ?? "–"}점은 이렇게 나왔어요</span></div>
     ${scoreWhy(r, myPos)}
     ${growthHtml(r)}
+    ${healthHtml(r)}
     <div class="section-title">업종 안에서 비교 <span class="hint">${esc(r.grpLabel)} ${r.grpN}개 중 점수 ${myPos}위</span></div>
     <div class="box"><table class="cmp num">
       <thead><tr><th></th><th>${esc(r.t)}</th><th>비교 회사 중앙값</th></tr></thead>

@@ -39,6 +39,7 @@
 - **비교 점수 규칙 v2** (`scoreRule.version` 2): 같은 업종 그룹 안에서 결산일(asOf·분기 끝)이 ±45일 안인 회사끼리만 비교, 지표별 비교 회사 3곳 미만이면 그 지표 제외(50으로 채우지 않음), 지표 2개 미만이면 직전 분기 점수로. 옛 규칙 값은 `score1`·`sh.s`·`sh.p`로 그대로 남기고 새 값은 `score2`·`scoreQ`·`scoreN`·`sh.s2`·`sh.p2`·`sh.n2`·`sh.e`. 화면 `prepare`와 `fetch_data.py`의 `add_current_scores`·`v2_point`는 똑같이 맞춘다(반올림은 `rhalf` = JS Math.round). data.json 기존 필드 이름·뜻은 바꾸지 않고 추가만 한다(매일 저녁 다른 작업이 읽음).
 - 점수 추이: 종목마다 `sh` (`q` 달력 분기, `s` 점수, `p` 항목별 점수, `v` 항목 값). `fetch_data.py`의 `add_score_history`가 화면 `prepare`와 같은 규칙(업종 그룹·순위→0~100점·평균)으로 최근 8분기를 다시 계산한다. 점수 규칙을 바꾸면 두 곳을 같이 고친다.
 - 성장성·경쟁력 (참고 지표, 비교 점수에 안 들어감): `grossM`·`grossMPrev` 매출총이익률, `rdR` 연구개발/매출, `rpo`·`rpoG` 수주잔고(RevenueRemainingPerformanceObligation, 시점 값), `quarterly.yoy` 분기 매출 전년 동기 대비. 업종 매출 점유율·순위는 화면 `prepare`에서 계산.
+- 건전성 (점수와 안 섞음, SEC 공시): `debt`·`debtAsOf` 총차입금(LongTermDebt+단기차입 또는 LongTermDebtNoncurrent+1년 내 몫), `liab` 총부채, `cash`·`cashAsOf`, `ocfTtm`·`capexTtm`·`fcfTtm` 최근 4분기 합(현금흐름표 YTD를 빼서 분기화), `fcfQ`·`fcfQEnd` 최근 분기. 못 읽으면 null → 화면 "확인 못 함" (0으로 채우지 않음). ORCL 차입금처럼 회사 고유 태그는 못 읽음.
 - Yahoo 요청은 순차 + 간격을 두고, 429 응답에는 기다렸다 재시도한다. User-Agent나 호스트를 바꿔가며 제한을 우회하지 않는다.
 - 로컬 실행: `python3 stock-dashboard/scripts/fetch_data.py --out stock-dashboard/site/data.json` 후 `python3 -m http.server -d stock-dashboard/site 8000`
 

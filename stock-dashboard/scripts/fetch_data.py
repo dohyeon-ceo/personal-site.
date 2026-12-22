@@ -523,8 +523,112 @@ def build_financials(facts: dict) -> dict:
             prev = year_before(series, last)
             out["rpoG"] = (series[last] - prev) / prev if prev and prev > 0 else None
 
+    # 건전성 (점수와 섞지 않음)
+    out.update(health(facts, ref))
+
     # 점수 추이 계산용 (data.json에는 넣지 않음)
     out["_q"] = {"rev": rev[4], "ni": ni[4], "op": op[4], "eps": eps[4]}
+    return out
+
+
+# ---------------------------------------------------------------- 건전성 (빚·현금·현금흐름) — 점수와 섞지 않는 참고 값
+DEBT_LT_TOTAL = ["LongTermDebt"]                      # 장기 차입금 (1년 안에 갚을 몫 포함)
+DEBT_LT_NONCUR = ["LongTermDebtNoncurrent"]           # 장기 차입금 (1년 넘는 몫)
+DEBT_LT_CUR = ["LongTermDebtCurrent", "DebtCurrent"]  # 1년 안에 갚을 차입금
+DEBT_SHORT = ["ShortTermBorrowings", "CommercialPaper"]
+CASH_TAGS = ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"]
+LIAB_TAGS = ["Liabilities"]
+OCF_TAGS = ["NetCashProvidedByUsedInOperatingActivities"]
+CAPEX_TAGS = ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"]
+
+
+def instants(facts: dict, tags: list) -> dict:
+    """시점 값 {날짜: 값}. 같은 날짜는 가장 최근 제출본. 앞 태그부터, 값이 있는 첫 태그"""
+    g = facts.get("us-gaap", {})
+    for tag in tags:
+        best = {}
+        for f in g.get(tag, {}).get("units", {}).get("USD", []):
+            if "start" in f or f.get("form") not in FORMS:
+                continue
+            if f["end"] not in best or f["filed"] >= best[f["end"]][1]:
+                best[f["end"]] = (f["val"], f["filed"])
+        if best:
+            return {e: v for e, (v, _) in best.items()}
+    return {}
+
+
+def latest_fresh(series: dict, ref: str | None, days: int = 120):
+    if not series or not ref:
+        return None, None
+    e = max(series)
+    return (series[e], e) if abs((d(ref) - d(e)).days) <= days else (None, None)
+
+
+def flow_quarters(facts: dict, tags: list) -> dict:
+    """현금흐름표는 연초부터 누적(YTD)으로 보고된다 → 같은 시작일끼리 빼서 3개월 값 {분기말: 값}"""
+    g = facts.get("us-gaap", {})
+    for tag in tags:
+        best = {}
+        for f in g.get(tag, {}).get("units", {}).get("USD", []):
+            if "start" not in f or f.get("form") not in FORMS:
+                continue
+            k = (f["start"], f["end"])
+            if k not in best or f["filed"] >= best[k][1]:
+                best[k] = (f["val"], f["filed"])
+        by_start = {}
+        for (st, e), (v, _) in best.items():
+            if (d(e) - d(st)).days <= 380:
+                by_start.setdefault(st, []).append((e, v))
+        q = {}
+        for st, lst in by_start.items():
+            lst.sort()
+            prev_e, prev_v = None, 0
+            for e, v in lst:
+                days = (d(e) - d(st)).days if prev_e is None else (d(e) - d(prev_e)).days
+                if 80 <= days <= 100:
+                    q.setdefault(e, v - prev_v)
+                prev_e, prev_v = e, v
+        if q:
+            return q
+    return {}
+
+
+def health(facts: dict, ref: str | None) -> dict:
+    out = {k: None for k in ("debt", "debtAsOf", "liab", "cash", "cashAsOf",
+                             "ocfTtm", "capexTtm", "fcfTtm", "fcfQ", "fcfQEnd")}
+    # 총차입금: (가) 장기 전체 + 단기 차입, (나) 장기 1년 넘는 몫 + 1년 안 몫 — 최근 날짜가 더 늦은 쪽
+    cands = []
+    lt, lt_e = latest_fresh(instants(facts, DEBT_LT_TOTAL), ref)
+    if lt is not None:
+        st = instants(facts, DEBT_SHORT)
+        cands.append((lt_e, lt + (st.get(lt_e) or 0)))
+    nc, nc_e = latest_fresh(instants(facts, DEBT_LT_NONCUR), ref)
+    if nc is not None:
+        cur = instants(facts, DEBT_LT_CUR)
+        cands.append((nc_e, nc + (cur.get(nc_e) or 0)))
+    if cands:
+        out["debtAsOf"], out["debt"] = max(cands)
+    out["liab"], _ = latest_fresh(instants(facts, LIAB_TAGS), ref)
+    out["cash"], out["cashAsOf"] = latest_fresh(instants(facts, CASH_TAGS), ref)
+    # 현금흐름: 최근 연속 4분기 합 (분기 사이 간격 80~100일)
+    ocf, capex = flow_quarters(facts, OCF_TAGS), flow_quarters(facts, CAPEX_TAGS)
+    common = sorted(set(ocf) & set(capex))
+
+    def ttm4(qs: dict, ends: list):
+        if len(ends) < 4 or not ref or abs((d(ref) - d(ends[-1])).days) > 120:
+            return None
+        sel = ends[-4:]
+        if any(not 80 <= (d(b) - d(a)).days <= 100 for a, b in zip(sel, sel[1:])):
+            return None
+        return sum(qs[e] for e in sel)
+
+    out["ocfTtm"] = ttm4(ocf, sorted(ocf))
+    out["capexTtm"] = ttm4(capex, sorted(capex))
+    f4 = ttm4({e: ocf[e] - capex[e] for e in common}, common)
+    out["fcfTtm"] = f4
+    if common and ref and abs((d(ref) - d(common[-1])).days) <= 120:
+        out["fcfQEnd"] = common[-1]
+        out["fcfQ"] = ocf[common[-1]] - capex[common[-1]]
     return out
 
 
@@ -904,6 +1008,10 @@ def main() -> int:
             "netM": rnd(f.get("netM")), "opM": rnd(f.get("opM")),
             "grossM": rnd(f.get("grossM")), "grossMPrev": rnd(f.get("grossMPrev")),
             "rdR": rnd(f.get("rdR")), "rpo": f.get("rpo"), "rpoG": rnd(f.get("rpoG")),
+            "debt": f.get("debt"), "debtAsOf": f.get("debtAsOf"), "liab": f.get("liab"),
+            "cash": f.get("cash"), "cashAsOf": f.get("cashAsOf"),
+            "ocfTtm": f.get("ocfTtm"), "capexTtm": f.get("capexTtm"), "fcfTtm": f.get("fcfTtm"),
+            "fcfQ": f.get("fcfQ"), "fcfQEnd": f.get("fcfQEnd"),
             "asOf": f.get("asOf"),
             "annual": f.get("annual"), "quarterly": f.get("quarterly"),
             "spark": p.get("spark"),
