@@ -909,6 +909,17 @@ def add_score_history(rows: list, fin_by_t: dict, prices: dict) -> None:
                 r["px"] = {"d0": d0.isoformat(), "w": ws}
 
 
+# ---------------------------------------------------------------- 성장 보정 PER (PEG)
+PEG_RULE = {"formula": "PER ÷ (EPS 성장률 × 100)", "epsGrowthCap": 2.0, "pegCap": 5.0,
+            "note": "EPS 성장률이 0 이하이거나 PER이 없으면 null. 성장률은 200%까지만, 결과는 5까지만. 기본 점수에는 안 들어감"}
+
+
+def peg_of(pe, eps_g):
+    if not pe or eps_g is None or eps_g <= 0:
+        return None
+    return round(min(pe / (min(eps_g, PEG_RULE["epsGrowthCap"]) * 100), PEG_RULE["pegCap"]), 3)
+
+
 # ---------------------------------------------------------------- 조립
 def rnd(x, n=4):
     if x is None:
@@ -1004,6 +1015,7 @@ def main() -> int:
             "hi52Pct": rnd(price / p["hi52"] - 1) if price and p.get("hi52") else None,
             "mcap": round(mcap) if mcap else None,
             "pe": rnd(pe, 2), "eps": rnd(eps, 3), "epsG": rnd(f.get("epsG")),
+            "peg": peg_of(pe, f.get("epsG")),
             "rev": f.get("rev"), "revG": rnd(f.get("revG")), "rev3y": rnd(f.get("rev3y")),
             "ni": f.get("ni"), "niG": rnd(f.get("niG")),
             "netM": rnd(f.get("netM")), "opM": rnd(f.get("opM")),
@@ -1027,6 +1039,7 @@ def main() -> int:
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "count": len(rows),
         "scoreRule": SCORE_RULE,
+        "pegRule": PEG_RULE,
         "companies": rows,
     }
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

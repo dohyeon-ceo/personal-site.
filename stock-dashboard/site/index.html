@@ -302,6 +302,8 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .ruler .tk { position: absolute; top: -6px; width: 1px; height: 10px; background: var(--text-3); }
 .ruler .tl { position: absolute; top: 6px; transform: translateX(-50%); font-size: 10px; color: var(--text-3); font-style: normal; }
 .ruler .dot { position: absolute; top: -7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--text); border: 2px solid var(--surface); }
+.pegtog { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
+.pegtog input { width: 16px; height: 16px; }
 .peer { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); cursor: pointer; text-decoration: none; color: inherit; }
 .peer:first-child { border-top: 0; }
 .peer .who .t { font-size: 14px; }
@@ -434,12 +436,24 @@ const subKo = (s) => SUB_KO[s] || s;
 const koName = (t) => NAME_KO[t] || "";
 
 // ---------------- 업종 내 비교 계산 ----------------
-const METRICS = [
+const BASE_METRICS = [
   { k: "pe", label: "PER", fmt: (r) => peTxt(r), better: -1, rule: "낮을수록 1위", why: "이익에 비해 주가가 쌀수록 높은 점수" },
   { k: "revG", label: "매출 성장", fmt: (r) => pct(r.revG), better: 1, rule: "높을수록 1위", why: "매출이 빨리 늘수록 높은 점수" },
   { k: "epsG", label: "EPS 성장", fmt: (r) => pct(r.epsG), better: 1, rule: "높을수록 1위", why: "주당순이익이 빨리 늘수록 높은 점수" },
   { k: "opM", label: "영업이익률", fmt: (r) => pct(r.opM, false), better: 1, rule: "높을수록 1위", why: "본업으로 많이 남길수록 높은 점수" },
 ];
+// 성장 보정 PER (PEG = PER ÷ EPS 성장률%, 성장률 200%까지·결과 5까지). 기본 점수에는 없고, 토글로 켜면 5번째 항목이 된다
+const pegTxt = (r) => r.peg == null ? "–" : r.peg.toFixed(2) + (r.peg >= 5 ? "+" : "");
+const PEG_METRIC = { k: "peg", label: "PEG", fmt: pegTxt, better: -1, rule: "낮을수록 1위", why: "PER을 EPS 성장으로 나눈 값. 성장에 비해 PER이 낮을수록 높은 점수" };
+ui.pegOn = !!store.get("pegOn", false);
+let METRICS = ui.pegOn ? [...BASE_METRICS, PEG_METRIC] : BASE_METRICS;
+const pegToggle = () => `<label class="pegtog"><input type="checkbox" ${ui.pegOn ? "checked" : ""}> PEG(성장 보정)를 점수에 포함</label>`;
+document.addEventListener("change", (e) => {
+  if (!e.target.closest(".pegtog")) return;
+  ui.pegOn = e.target.checked; store.set("pegOn", ui.pegOn);
+  METRICS = ui.pegOn ? [...BASE_METRICS, PEG_METRIC] : BASE_METRICS;
+  prepare(ALL); route();
+});
 
 function prepare(rows) {
   const subCount = {};
@@ -585,6 +599,7 @@ const SORTS = [
   ["revG", "매출 성장순", (a, b) => b.revG - a.revG],
   ["epsG", "EPS 성장순", (a, b) => b.epsG - a.epsG],
   ["opM", "영업이익률순", (a, b) => b.opM - a.opM],
+  ["peg", "PEG 낮은순", (a, b) => a.peg - b.peg],
   ["grossM", "매출총이익률순", (a, b) => b.grossM - a.grossM],
   ["mcap", "시가총액순", (a, b) => b.mcap - a.mcap],
   ["chg1y", "1년 수익률순", (a, b) => b.chg1y - a.chg1y],
@@ -794,14 +809,15 @@ function card(r, rankNo) {
     ${r.badges.length ? `<div class="badges">${r.badges.map(([c, t]) => `<span class="badge ${c}">${esc(t)}</span>`).join("")}</div>` : ""}
   </div>`;
 }
-const LEGEND = `<div class="legend-line"><b>FIT 점수는 같은 비교 그룹 안의 순위예요</b> (결산일이 ±45일 안인 같은 업종 회사끼리) · 막대 = 같은 업종 안 위치 ${pbar(0.8)} 오른쪽일수록 좋음 · 가운데 선 = 업종 중앙 · 순위: PER은 낮을수록, 나머지는 높을수록 1위</div>`;
+const LEGEND_TXT = `<div class="legend-line"><b>FIT 점수는 같은 비교 그룹 안의 순위예요</b> (결산일이 ±45일 안인 같은 업종 회사끼리) · 막대 = 같은 업종 안 위치 ${pbar(0.8)} 오른쪽일수록 좋음 · 가운데 선 = 업종 중앙 · 순위: PER은 낮을수록, 나머지는 높을수록 1위</div>`;
+const LEGEND_HTML = () => LEGEND_TXT + `<div class="legend-line">${pegToggle()}</div>`;
 
 function renderList(el, rows, ranked) {
   if (!rows.length) { el.innerHTML = ""; return; }
   if (PC) {
     const cols = [
       ["", "", false], ["t", "종목", false, "l"], ["sub", "세부분야", false, "l"], ["score", "비교 점수"], ["pe", "PER (업종 순위)"],
-      ["revG", "매출 성장"], ["epsG", "EPS 성장"], ["opM", "영업이익률"], ["rev", "매출(TTM)"], ["mcap", "시가총액"], ["chg1y", "1년 수익률"],
+      ["revG", "매출 성장"], ["epsG", "EPS 성장"], ["opM", "영업이익률"], ["peg", "PEG"], ["rev", "매출(TTM)"], ["mcap", "시가총액"], ["chg1y", "1년 수익률"],
     ];
     const rk = (r, k) => r.rank?.[k] ? `<span class="rk">${r.rank[k][0]}/${r.rank[k][1]}</span>` : "";
     el.innerHTML = `<div class="box" style="overflow:visible"><table class="grid num"><thead><tr>${cols.map(([k, lb, s, c]) => `<th class="${c || ""}" data-sort="${SORTS.some((x) => x[0] === k) ? k : ""}">${lb}${ui.sort === k ? " ▼" : ""}</th>`).join("")}</tr></thead><tbody>
@@ -814,6 +830,7 @@ function renderList(el, rows, ranked) {
         <td>${pctC(r.revG)}${rk(r, "revG")}</td>
         <td>${pctC(r.epsG)}${rk(r, "epsG")}</td>
         <td>${pct(r.opM, false)}${rk(r, "opM")}</td>
+        <td>${pegTxt(r)}${rk(r, "peg")}</td>
         <td>${money(r.rev)}</td><td>${money(r.mcap)}</td><td>${pctC(r.chg1y)}</td></tr>`).join("")}
       </tbody></table></div>`;
     el.querySelector("thead").onclick = (e) => {
@@ -822,7 +839,7 @@ function renderList(el, rows, ranked) {
       renderList(el, sortRows(rows, k), ranked);
     };
   } else {
-    el.innerHTML = LEGEND + `<div class="list cards">${rows.map((r, i) => card(r, ranked ? i + 1 : 0)).join("")}</div>`;
+    el.innerHTML = LEGEND_HTML() + `<div class="list cards">${rows.map((r, i) => card(r, ranked ? i + 1 : 0)).join("")}</div>`;
   }
 }
 
@@ -1237,6 +1254,7 @@ function pageCompany(r) {
   const myPos = peers.indexOf(r) + 1;
   const cmpRows = [
     ...METRICS.map((m) => [`${m.label}<span class="rk">${m.rule}</span>`, m.fmt(r), m.k === "pe" ? (r.grpMed.pe?.toFixed(1) ?? "–") : pct(r.grpMed[m.k], m.k !== "opM"), r.rank?.[m.k]]),
+    ...(ui.pegOn ? [] : [[`PEG (성장 보정)<span class="rk">참고 · 점수에 안 들어감</span>`, pegTxt(r), "", null]]),
     ["순이익률", pct(r.netM, false), "", null],
     ["매출 (TTM)", money(r.rev), "", null], ["순이익 (TTM)", money(r.ni), "", null],
     ["순이익 성장", pct(r.niG), "", null], ["3년 매출 CAGR", pct(r.rev3y), "", null],
@@ -1265,6 +1283,7 @@ function pageCompany(r) {
       ${r.badges.length ? `<div class="badges">${r.badges.map(([c, t]) => `<span class="badge ${c}">${esc(t)}</span>`).join("")}</div>` : ""}
     </div>
     <div class="section-title">점수 근거 <span class="hint">${r.score ?? "–"}점은 이렇게 나왔어요</span></div>
+    <div class="legend-line">${pegToggle()}</div>
     ${scoreWhy(r, myPos)}
     ${growthHtml(r)}
     ${healthHtml(r)}
