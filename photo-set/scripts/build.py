@@ -1,7 +1,7 @@
 """tags.tsv(손으로 단 꼬리표) → photos.js + img/*.webp
 사용: python3 build.py            (Pillow 필요)
 - tags.tsv 한 줄(탭으로 나눔): 위키미디어 파일 이름, 만든 이, 사용 조건, 너비x높이, 종류·표시, 한글 이름, 장면들, 분위기들, 초점 가로%, 초점 세로%
-- 종류: photo 사진 · art 명화 · film 무성영화 · comic 만화·판화. 표시: f 웃긴 것(말풍선 짤에 먼저), e 시선 끄는 것(표지에 먼저)
+- 종류: photo 요즘 사진 · old 고전 사진 · art 명화 · film 무성영화 · comic 만화·판화. 표시: f 웃긴 것(말풍선 짤에 먼저), e 시선 끄는 것(표지에 먼저)
 - 장면·분위기 이름은 match.js의 SCENES·MOODS id. 장면은 앞에 쓴 것이 중심.
 - CC0나 퍼블릭 도메인으로 확인한 것만 넣는다. 작은 그림(500px)이 img/에 없으면 위키미디어에서 천천히 받는다."""
 import colorsys, hashlib, io, json, os, re, time, urllib.error, urllib.parse, urllib.request
@@ -61,7 +61,7 @@ for line in open(os.path.join(HERE, "tags.tsv"), encoding="utf-8"):
         continue
     name, author, lic, size, kind, title, t, m, x, y = line.rstrip("\n").split("\t")
     t, m, kind = t.split(), m.split(), kind.split()
-    assert lic in ("CC0", "퍼블릭 도메인") and kind[0] in ("photo", "art", "film", "comic"), name
+    assert lic in ("CC0", "퍼블릭 도메인") and kind[0] in ("photo", "old", "art", "film", "comic"), name
     assert t and set(t) <= scenes and set(m) <= moods, (name, set(t) - scenes, set(m) - moods)
     pid = hashlib.md5(name.encode()).hexdigest()[:8]
     path = os.path.join(ROOT, "img", pid + ".webp")

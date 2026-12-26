@@ -6,7 +6,7 @@
   // 글씨체: 모두 SIL 오픈 폰트 라이선스(상업적 사용 가능). [이름, 글꼴, 굵기(없으면 틀이 정함)]
   const f_ = n => `"${n}", "Noto Sans KR", sans-serif`, FACES = {
     sans: ['고딕', SANS], batang: ['고운바탕', f_('Gowun Batang'), 700], serif: ['명조', SERIF, 700], song: ['송명', f_('Song Myung'), 400], hahm: ['함렛', f_('Hahmlet'), 600], fat: ['굵은 고딕', FAT, 400], dohyeon: ['도현체', f_('Do Hyeon'), 400], jua: ['주아', f_('Jua'), 400],
-    bagel: ['베이글', f_('Bagel Fat One'), 400], dodum: ['고운돋움', f_('Gowun Dodum'), 400], pen: ['손글씨 펜', f_('Nanum Pen Script'), 400], brush: ['붓', f_('Nanum Brush Script'), 400], dokdo: ['거친 붓', f_('East Sea Dokdo'), 400], gaegu: ['개구', f_('Gaegu'), 700], gugi: ['구기', f_('Gugi'), 400], bw: ['흑백사진', f_('Black And White Picture'), 400] };
+    dot: ['도트', f_('Galmuri11'), 700], bagel: ['베이글', f_('Bagel Fat One'), 400], dodum: ['고운돋움', f_('Gowun Dodum'), 400], pen: ['손글씨 펜', f_('Nanum Pen Script'), 400], brush: ['붓', f_('Nanum Brush Script'), 400], dokdo: ['거친 붓', f_('East Sea Dokdo'), 400], gaegu: ['개구', f_('Gaegu'), 700], gugi: ['구기', f_('Gugi'), 400], bw: ['흑백사진', f_('Black And White Picture'), 400] };
   const SMALL = { pen: 1.35, brush: 1.35, dokdo: 1.45, gaegu: 1.12, bw: 1.25 };   // 글자가 작게 나오는 글꼴은 키운다
   const FONTS = { sans: `700 40px ${SANS}`, serif: `700 40px ${SERIF}`, fat: `400 40px ${FAT}` };
 
@@ -45,7 +45,7 @@
   function pieces(g, l, o, f, y) {
     let x = o.align === 'left' ? o.x : o.x - g.measureText(bare(l)).width / 2; const hi = o.accent || (/^#(111|2b251d|17181a|555)/.test(o.color || '') ? '#d6342c' : '#ffe45c'); g.textAlign = 'left';
     if (o.box) { const w = g.measureText(bare(l)).width, p = f.size * .24; g.fillStyle = o.box; g.fillRect(x - p, y - f.size * .66, w + p * 2, f.size * 1.32); }
-    for (const s of l.split(/(\*[^*]+\*)/).filter(Boolean)) { const t = bare(s); g.fillStyle = s !== t ? (o.box ? '#d6342c' : hi) : o.color || '#fff'; if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = f.size * o.stroke; g.strokeStyle = o.strokeColor || '#000'; g.strokeText(t, x, y); } if (o.glow) { g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = f.size * .35 * (g.getTransform().a || 1); } g.fillText(t, x, y); g.shadowBlur = 0; x += g.measureText(t).width; }
+    for (const s of l.split(/(\*[^*]+\*)/).filter(Boolean)) { const t = bare(s); g.fillStyle = s !== t ? (o.box ? '#d6342c' : hi) : o.color || '#fff'; if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = f.size * o.stroke; g.strokeStyle = o.strokeColor || '#000'; g.strokeText(t, x, y); } if (o.glow) { g.shadowColor = light() ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.75)'; g.shadowBlur = f.size * .35 * (g.getTransform().a || 1); } g.fillText(t, x, y); g.shadowBlur = 0; x += g.measureText(t).width; }
     g.textAlign = o.align || 'center'; g.fillStyle = o.color || '#fff';
   }
   // tx: 사용자가 고른 글씨체·글자색과 끌어 옮긴 거리. box: 이번에 그린 글이 차지한 높이(끌기 판정용)
@@ -69,14 +69,25 @@
     }); g.restore();
     return { top, bottom: top + f.height, size: f.size };
   }
+  // 사진 뒤 바탕: 색(#...), blur 흐린 사진, color 사진에서 뽑은 어두운 색
+  let back = '', shown = [0, 0, W, H];
+  const LIGHT = ['#ffffff', '#f1eadc'], light = () => LIGHT.includes(back);
+  function wash(g, im, x, y, w, h) {
+    const n = back === 'color' ? 1 : 12, a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = a.height = n; b.width = b.height = 96;
+    const p = a.getContext('2d'), q = b.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, 96, 96); p.drawImage(b, 0, 0, n, n); q.drawImage(a, 0, 0, 96, 96); g.drawImage(b, x - w * .06, y - h * .06, w * 1.12, h * 1.12); g.fillStyle = `rgba(0,0,0,${back === 'color' ? .55 : .42})`; g.fillRect(x, y, w, h);
+  }
+  const base = g => { g.fillStyle = back ? (back[0] === '#' ? back : '#0d0d0d') : '#fff'; g.fillRect(0, 0, W, H); };
+  const shade = (g, y0, y1, a) => { const s = g.createLinearGradient(0, y0, 0, y1), c = light() ? (back === LIGHT[1] ? '241,234,220' : '255,255,255') : '0,0,0'; s.addColorStop(0, `rgba(${c},0)`); s.addColorStop(1, `rgba(${c},${light() ? .94 : a})`); g.fillStyle = s; g.fillRect(0, y0, W, y1 - y0); };
   function pic(g, im, x, y, w, h, o) {
     o = o || {};
-    g.fillStyle = '#111'; g.fillRect(x, y, w, h);
+    if (!o.clear) { g.fillStyle = back && back[0] === '#' ? back : '#111'; g.fillRect(x, y, w, h); }
     if (im) {
-      const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.max(w / iw, h / ih) * (o.z || 1), sw = w / k, sh = h / k;
-      const fx = (o.fx ?? 50) / 100, fy = (o.fy ?? 50) / 100;
-      const sx = Math.min(Math.max(iw * fx - sw / 2, 0), iw - sw), sy = Math.min(Math.max(ih * fy - sh / 2, 0), ih - sh);
-      g.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+      // 바탕(back)이 있으면 사진을 자르지 않고 다 보여주고 남는 자리를 채운다. 없으면 칸을 꽉 채운다
+      const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math[back ? 'min' : 'max'](w / iw, h / ih) * (o.z || 1), dw = iw * k, dh = ih * k;
+      const at = (f, cell, d) => { const half = cell / 2 / d, v = back && half > .5 && !o.pin ? .5 : (f ?? 50) / 100; return cell / 2 - Math.min(Math.max(half, 1 - half), Math.max(Math.min(half, 1 - half), v)) * d; };
+      const X = x + at(o.fx, w, dw), Y = y + at(o.fy, h, dh); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      if (back === 'blur' || back === 'color') wash(g, im, x, y, w, h);
+      g.drawImage(im, X, Y, dw, dh); g.restore(); shown = [Math.max(x, X), Math.max(y, Y), Math.min(x + w, X + dw), Math.min(y + h, Y + dh)];
       // ctx.filter는 사파리에서 안 되므로 색 섞기로 흑백을 만든다
       if (o.tone === 'film' || o.tone === 'flash') tone(g, x, y, w, h, o.tone);
       if (o.tone === 'gray') { g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(x, y, w, h); g.restore(); }
@@ -100,7 +111,7 @@
     const page = o.total > 1 ? `${o.i + 1}/${o.total}` : ''; g.font = `500 28px ${SANS}`; const pw = page ? g.measureText(page).width : 0; if (page) { g.textAlign = 'right'; g.fillText(page, 1000, 84); }
     g.globalAlpha = .55; g.fillRect(x, 83, 1000 - pw - (page ? 26 : 0) - x, 2); g.restore();
   }
-  const floor = g => { const s = g.createLinearGradient(0, 620, 0, H); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.8)'); g.fillStyle = s; g.fillRect(0, 620, W, H - 620); };
+  const floor = g => shade(g, 620, H, .8);
   const rows = t => t.trim().split('\n').map(x => x.trim()).filter(Boolean);
   // 양옆 선 사이에 이름 (잡지 꼬리줄)
   function foot(g, o, y) { if (!o.name) { return; } g.save(); g.font = `900 34px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; const w = g.measureText(o.name).width / 2 + 28; g.fillText(o.name, W / 2, y); g.fillRect(90, y - 1, W / 2 - w - 90, 3); g.fillRect(W / 2 + w, y - 1, W / 2 - w - 90, 3); g.restore(); }
@@ -163,6 +174,14 @@
   }
   const label = t => { const m = /^([^:\n]{1,12}):\s*([\s\S]+)$/.exec(t); return m ? [m[1], m[2]] : ['', t]; };
 
+  // 사진 칸 자리 [x, y, 너비, 높이]. 화면 밖으로 이어지는 쪽은 여백 없이 붙인다
+  const STRIPS = [0, 1, 2, 3].map(i => [i * 271.75, 0, 264.75, H]), STAG = [[138, 24, 942, 648], [0, 700, 1028, 602]], SIDE = [[0, 0, 536, H], [544, 0, 536, H]], FRAME = [0, 150, W, 790], TOPIN = [64, 850, 316, 396], TRIO = [[0, 0, W, 792], [0, 800, 536, 550], [544, 800, 536, 550]], BANDS = [0, 1, 2].map(i => [0, i * 452, W, 446]);
+  // 비스듬히 나눈 세 칸. 제목은 글자 폭을 살짝 좁혀 단단하게 붙인다
+  const SLASH = [[0, 0, 445, H], [275, 0, 530, H], [635, 0, 445, H]];
+  function slanted(g, im, o) {
+    SLASH.forEach((r, i) => { const a = i ? i * 360 : -200, b = i < 2 ? (i + 1) * 360 : W + 200; g.save(); g.beginPath(); g.moveTo(a + 85, 0); g.lineTo(b + 86, 0); g.lineTo(b - 84, H); g.lineTo(a - 85, H); g.closePath(); g.clip(); pic(g, im[i], ...r, o.p(i)); g.restore(); });
+    shade(g, 560, H, .92); g.save(); g.translate(80, 0); g.scale(.92, 1); write(g, o.text.trim(), { x: 0, y: { top: 330, mid: 760, bot: 1180 }[o.pos || 'bot'], at: 'bot', w: 1000, h: 400, size: 88 * o.k, weight: 900, align: 'left', lh: 1.2, glow: true }); g.restore(); if (o.name) { g.font = `900 34px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(o.name, W / 2, H - 62); }
+  }
   const T = {
     cover: { cat: 'cover', name: '표지 + 소개 장', n: 2, dim: .06, multi: true, sample: '이번 주 리뷰\n막 입기 좋은\n자켓 어때?\n\n클래식 자켓\n베이지 · 면 100% *핏이 예쁨*\n어디에나 걸치기 좋은 자켓.\n봄가을 내내 손이 가요.',
       draw(g, im, o) { if (o.i > 0) return T.page.draw(g, im, o); pic(g, im[0], 0, 0, W, H, o.p(0)); floor(g); const top = g.createLinearGradient(0, 0, 0, 200); top.addColorStop(0, 'rgba(0,0,0,.45)'); top.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 200); head(g, o, '#fff');
@@ -176,6 +195,9 @@
       draw(g, im, o) { pic(g, im[0], 0, 0, W, H, o.p(0)); const l = o.text.trim().split(/\n\s*\n|\n/), title = l.shift() || ''; const s = g.createLinearGradient(0, 900, 0, H); s.addColorStop(0, 'rgba(40,10,0,0)'); s.addColorStop(1, 'rgba(30,8,0,.6)'); g.fillStyle = s; g.fillRect(0, 900, W, 450); poster(g, title, o); const b = box, mv = tx; tx = { face: mv.face, weight: mv.weight }; write(g, l.join(' ').trim(), { x: W / 2, y: H - 100, at: 'bot', w: 900, h: 130, size: 46, weight: 900, lh: 1.3, color: 'rgba(255,246,232,.92)', keep: true }); tx = mv; box = b; sign(g, o, H - 60, 'rgba(255,246,232,.75)'); } },
     soft: { name: '감성 한 줄', n: 1, dim: .12, cat: 'line', multi: true, sample: '조용해서 뭐 하나 보면\n내 신발 끈을 묶어주던 너',
       draw(g, im, o) { const { body, by } = byline(o.text), [y, at] = AT[o.pos || 'bot']; pic(g, im[0], 0, 0, W, H, o.p(0)); floor(g); const F = FACES.batang; const r = write(g, body, { x: 110, y, at, w: 860, h: 640, size: 62 * o.k, face: F[1], weight: F[2], align: 'left', lh: 1.55, glow: true }); if (by) write(g, by, { x: 110, y: r.bottom + 20, at: 'top', w: 800, h: 60, size: 34, face: F[1], weight: F[2], align: 'left', glow: true }); sign(g, o, H - 80, 'rgba(255,255,255,.75)', F[1]); } },
+    frame: { name: '바탕 + 사진 + 글', n: 1, dim: 0, cat: 'line', multi: true, bg: '#0d0d0d', sample: '아무도 안 보는 날에도\n혼자 연습하던 *그 시절*',
+      draw(g, im, o) { base(g); if (back[0] !== '#' && im[0]) wash(g, im[0], 0, 0, W, H); const keep = back; back = back[0] === '#' ? back : 'none'; pic(g, im[0], ...FRAME, { ...o.p(0), clear: true }); back = keep;
+        const y = Math.max(shown[3], 700) + 46, ink = light() ? '#111' : '#fff', r = write(g, o.text.trim(), { x: W / 2, y, at: 'top', w: 920, h: H - 100 - y, size: 60 * o.k, weight: 700, lh: 1.34, color: ink }); if (o.name) { g.font = `500 30px ${SANS}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.globalAlpha = .6; g.fillStyle = ink; g.fillText('@' + o.name.replace(/^@/, ''), 64, H - 62); g.globalAlpha = 1; } } },
     say: { name: '가운데 한마디', n: 1, dim: .05, cat: 'cover', multi: true, sample: '새해 계획표\n뭐하러 세움??',
       draw(g, im, o) { pic(g, im[0], 0, 0, W, H, o.p(0)); floor(g); const y = { top: 330, mid: 760, bot: 1130 }[o.pos || 'bot'], r = write(g, o.text.trim(), { x: W / 2, y, at: 'bot', w: 920, h: 460, size: 88 * o.k, lh: 1.25, glow: true }); write(g, o.name || '', { x: W / 2, y: r.bottom + 14, at: 'top', w: 700, h: 60, size: 42, weight: 900, lh: 1.3, glow: true }); } },
     bar: { name: '세로줄 제목', n: 1, dim: .05, cat: 'cover', sample: "'올해도 못 지켰어!'\n새해 계획 지키는\n방법 총정리",
@@ -185,6 +207,28 @@
     inset: { name: '작은 사진 얹기', n: 2, dim: .02, cat: 'cover', sample: '“이번엔 진짜 할 거야”\n작년에도 한 말에\n친구 “표정 관리 안 됨”',
       draw(g, im, o) { pic(g, im[0], 0, 0, W, H, o.p(0)); const s = g.createLinearGradient(0, 700, 0, 1130); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, '#000'); g.fillStyle = s; g.fillRect(0, 700, W, 430); g.fillStyle = '#000'; g.fillRect(0, 1129, W, 221); framed(g, im[1], [70, 400, 350, 440], o.p(1), 10);
         const l = rows(o.text); if (l.length > 1 && !/\*/.test(o.text)) l[l.length - 1] = `*${l[l.length - 1]}*`; write(g, l.join('\n'), { x: 94, y: 880, at: 'top', w: 900, h: 320, size: 72 * o.k, align: 'left', lh: 1.28, glow: true }); if (o.name) sign(g, o, H - 70, 'rgba(255,255,255,.6)', SERIF); } },
+    strips: { name: '세로 네 칸', n: 4, dim: .04, cat: 'cover', sample: '월요일 아침 내 표정\n1명만 선택',
+      draw(g, im, o) { base(g); STRIPS.forEach((r, i) => pic(g, im[i], ...r, o.p(i))); floor(g); write(g, o.text.trim(), { x: 64, y: { top: 330, mid: 760, bot: 1220 }[o.pos || 'bot'], at: 'bot', w: 960, h: 420, size: 104 * o.k, weight: 900, align: 'left', lh: 1.17, glow: true }); sign(g, o, H - 60, 'rgba(255,255,255,.85)'); } },
+    stagger: { name: '어긋난 두 장', n: 2, dim: 0, light: true, cat: 'list', multi: true, sample: '꿈이 시작되는 곳',
+      draw(g, im, o) { base(g); pic(g, im[0], ...STAG[0], o.p(0)); pic(g, im[1], ...STAG[1], o.p(1)); g.save(); g.translate(76, 34); g.rotate(Math.PI / 2); write(g, o.text.trim().replace(/\n+/g, ' '), { x: 0, y: 0, w: 640, h: 90, size: 46 * o.k, weight: 500, align: 'left', lh: 1.1, color: tx.color || (back && !light() ? '#fff' : '#111'), fix: true }); g.restore(); if (o.name) { g.font = `500 26px ${SANS}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#555'; g.fillText(o.name, 60, H - 24); } } },
+    topset: { name: '위 제목 + 작은 사진', n: 2, dim: .12, cat: 'cover', sample: '돈 안 들이고 만나는\n옛날 사람들의 표정',
+      draw(g, im, o) { pic(g, im[0], 0, 0, W, H, o.p(0)); const s = g.createLinearGradient(0, 0, 0, 560); s.addColorStop(0, 'rgba(0,0,0,.6)'); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(0, 0, W, 560); write(g, o.name || '', { x: 66, y: 112, w: 700, h: 60, size: 38, weight: 900, align: 'left', glow: true }); write(g, o.text.trim(), { x: 64, y: 160, at: 'top', w: 960, h: 420, size: 96 * o.k, weight: 900, align: 'left', lh: 1.35, glow: true }); framed(g, im[1], TOPIN, o.p(1), 5); } },
+    side: { name: '좌우 두 장', n: 2, dim: .02, cat: 'cover', sample: '계획 세우는 나와\n지키는 날의 나',
+      draw(g, im, o) { base(g); SIDE.forEach((r, i) => pic(g, im[i], ...r, o.p(i))); shade(g, 560, H, .86); const r = write(g, o.text.trim(), { x: 96, y: { top: 330, mid: 760, bot: 1160 }[o.pos || 'bot'], at: 'bot', w: 900, h: 400, size: 82 * o.k, weight: 700, align: 'left', lh: 1.16, glow: true });
+        if (o.name) { const y = r.top - 34, up = tx.dy || 0, l = tx.dx || 0; g.fillStyle = '#58d5dc'; g.beginPath(); g.arc(109 + l, y + up, 11, 0, 7); g.fill(); g.font = `700 32px ${SANS}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = light() ? '#111' : '#fff'; g.fillText(o.name, 130 + l, y + up); } } },
+    slash: { name: '비스듬한 세 칸', n: 3, dim: .03, cat: 'cover', sample: '올해 절대 놓치면\n안 되는 순간 알려드립니다.',
+      draw(g, im, o) { slanted(g, im, o); } },
+    item: { name: '표지 + 번호 소개', n: 1, dim: .1, cat: 'list', multi: true, sample: '겨울에 꼭 만나야 하는\n사람 유형 알려드립니다.\n\n붕어빵 아저씨\n세 개 사면 하나 더 주시는 분!\n눈 마주치면 이미 단골이에요.\n\n장갑 한 짝 친구\n한 짝씩 나눠 끼자는 사람.\n놓치면 손이 시려요.',
+      draw(g, im, o) { if (!o.i) return slanted(g, im, o); pic(g, im[0], 0, 0, W, H, o.p(0)); shade(g, 700, H, .72); const l = rows(o.text), a = l.shift() || '', body = l.join('\n'), hue = tx.color || '#ffe45c', f = body && fit(g, body, { w: 800, h: 210, size: 34 * o.k, weight: 700, lh: 1.42 });
+        if (f) { const bh = f.height + 52, bw = Math.max(...f.lines.map(x => g.measureText(bare(x)).width)) + 60, y = H - 76 - bh; g.fillStyle = 'rgba(0,0,0,.92)'; g.fillRect((W - bw) / 2 + (tx.dx || 0), y + (tx.dy || 0), bw, bh); const mv = tx; tx = { ...mv, face: '', color: '' }; write(g, body, { x: W / 2, y: y + 26, at: 'top', w: 800, h: 210, size: 34 * o.k, weight: 700, lh: 1.42 }); tx = mv; }
+        const y = H - 98 - (f ? f.height + 52 : 0), D = FACES.dot, r = write(g, a, { x: W / 2, y, at: 'bot', w: 900, h: 150, size: 68 * o.k, face: D[1], weight: D[2], lh: 1.2, color: hue, glow: true }), cy = r.top - 38 + (tx.dy || 0), cx = W / 2 + (tx.dx || 0); g.strokeStyle = g.fillStyle = hue; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 21, 0, 7); g.stroke(); g.font = `500 26px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.i, cx, cy + 1); box[0] -= 60; } },
+    trio: { name: '크게 하나, 작게 둘', n: 3, dim: .02, cat: 'cover', sample: '사진 세 장이면\n하루가 다 보여요',
+      draw(g, im, o) { base(g); TRIO.forEach((r, i) => pic(g, im[i], ...r, o.p(i))); shade(g, 400, 792, .72); write(g, o.text.trim(), { x: 64, y: 752, at: 'bot', w: 960, h: 330, size: 88 * o.k, weight: 900, align: 'left', lh: 1.2, glow: true }); sign(g, o, H - 60, 'rgba(255,255,255,.85)'); } },
+    bands: { name: '가로 세 칸', n: 3, dim: .04, cat: 'cover', sample: '아침, 점심, 저녁\n표정이 다 다른 날',
+      draw(g, im, o) { base(g); BANDS.forEach((r, i) => pic(g, im[i], ...r, o.p(i))); floor(g); write(g, o.text.trim(), { x: 64, y: { top: 330, mid: 760, bot: 1240 }[o.pos || 'bot'], at: 'bot', w: 960, h: 340, size: 92 * o.k, weight: 900, align: 'left', lh: 1.18, glow: true }); sign(g, o, H - 60, 'rgba(255,255,255,.85)'); } },
+    news: { name: '빨간 말머리', n: 1, dim: .1, cat: 'cover', sample: '긴급 속보\n3일째 운동한 사람\n“사실 전부 산책이었다?”',
+      draw(g, im, o) { pic(g, im[0], 0, 0, W, H, o.p(0)); floor(g); const l = rows(o.text), tag = l.length > 1 ? l.shift() : ''; const r = write(g, l.join('\n'), { x: 64, y: { top: 480, mid: 800, bot: 1190 }[o.pos || 'bot'], at: 'bot', w: 960, h: 470, size: 92 * o.k, weight: 700, align: 'left', lh: 1.2, glow: true });
+        if (tag) { const f = fit(g, tag, { w: 700, h: 80, size: 64 * o.k, weight: 700, lh: 1.2 }), w = g.measureText(bare(tag)).width; g.save(); g.translate(64 + (tx.dx || 0), r.top - 112 + (tx.dy || 0)); g.fillStyle = '#b5211a'; g.fillRect(0, 0, w + 56, 98); g.transform(1, 0, -.18, 1, 0, 0); const mv = tx; tx = { face: mv.face, weight: mv.weight }; write(g, tag, { x: 40, y: 50, w: 700, h: 80, size: 64 * o.k, lh: 1.2, align: 'left', color: '#fff', keep: true }); tx = mv; g.restore(); box = [r.top - 112, r.bottom]; } sign(g, o, H - 70, 'rgba(255,255,255,.8)'); } },
     pair: { name: '겹친 사진 두 장', n: 2, dim: 0, cat: 'list', multi: true, sample: '*오늘의 기록*',
       draw(g, im, o) { pic(g, im[0], 0, 0, W, H, { ...o.p(0), z: 1.7, dim: .78 }); framed(g, im[0], [130, 120, 570, 600], o.p(0), 3); framed(g, im[1], [470, 530, 480, 560], o.p(1), 3); write(g, o.text.trim(), { x: 116, y: 1130, at: 'top', w: 850, h: 110, size: 52 * o.k, align: 'left', lh: 1.2, glow: true }); foot(g, o, H - 72); } },
     cal: { name: '색깔 달력', n: 0, cat: 'list', sample: '2027년 1월 운동 달력\n3일씩만 버텨요\n1~3, 11~13: 작심삼일 구간\n4~10: 슬슬 핑계가 나오는 때\n14~31: 이제 몸이 먼저 나가요',
@@ -244,14 +288,15 @@
     canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
     const g = canvas.getContext('2d'); g.setTransform(scale, 0, 0, scale, 0, 0); g.imageSmoothingQuality = 'high';
     const dim = o.dim ?? T[id].dim ?? 0, tone = o.tone ?? T[id].tone ?? (T[id].gray ? 'gray' : 'none'); o = { i: 0, total: 1, ...o };
-    tx = { dx: MOVE.includes(id) && !(id === 'cover' && o.i > 0) ? o.dx : 0, dy: MOVE.includes(id) && !(id === 'cover' && o.i > 0) ? o.dy : 0, face: (FACES[o.face] || [])[1], weight: (FACES[o.face] || [])[2], up: SMALL[o.face], color: o.color, deco: o.deco || T[id].deco }; box = null; if (tx.deco === 'box' && !tx.color) tx.color = '#ffe45c';
-    T[id].draw(g, images, { ...o, k: SIZE[o.size || 'm'], p: i => ({ fx: (o.focus && o.focus[i] || [])[0], fy: (o.focus && o.focus[i] || [])[1], z: (o.focus && o.focus[i] || [])[2], dim: id === 'cover' && o.i > 0 ? 0 : dim, tone }) });
+    tx = { dx: MOVE.includes(id) && !(id === 'cover' && o.i > 0) ? o.dx : 0, dy: MOVE.includes(id) && !(id === 'cover' && o.i > 0) ? o.dy : 0, face: (FACES[o.face] || [])[1], weight: (FACES[o.face] || [])[2], up: SMALL[o.face], color: o.color, deco: o.deco || T[id].deco }; box = null; back = BACK.includes(id) ? o.bg || T[id].bg || '' : ''; if (light() && !tx.color) tx.color = '#111'; if (tx.deco === 'box' && !tx.color) tx.color = '#ffe45c';
+    T[id].draw(g, images, { ...o, k: SIZE[o.size || 'm'], p: i => ({ fx: (o.focus && o.focus[i] || [])[0], fy: (o.focus && o.focus[i] || [])[1], z: back && !(o.focus && o.focus[i] || [])[3] ? 1 : (o.focus && o.focus[i] || [])[2], pin: (o.focus && o.focus[i] || [])[3], dim: back ? 0 : id === 'cover' && o.i > 0 ? 0 : dim, tone }) });
   }
-  const MOVE = ['soft', 'cover', 'joke', 'poster', 'say', 'bar', 'duo', 'inset', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'four', 'mark', 'post'];
+  const BACK = ['frame', 'side', 'strips', 'trio', 'bands', 'stagger'];
+  const MOVE = ['slash', 'item', 'frame', 'side', 'strips', 'trio', 'bands', 'news', 'topset', 'soft', 'cover', 'joke', 'poster', 'say', 'bar', 'duo', 'inset', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'four', 'mark', 'post'];
   // 그림 칸의 자리 (끌기·확대 계산용)
   const PAIR = [[40, 330, 490, 650], [550, 330, 490, 650]];
-  const cells = (id, text, i) => id === 'inset' ? [[0, 0, W, H], [70, 400, 350, 440]] : id === 'pair' ? [[130, 120, 570, 600], [470, 530, 480, 560]] : id === 'page' || (id === 'cover' && i > 0) ? PAIR : id === 'four' ? [0, 1, 2, 3].map(i => [(i % 2) * 541, (i >> 1) * 676, 539, 674]) : id === 'two' ? [[0, 0, W, 673], [0, 677, W, 673]] : id === 'face' && halves(text)[1] ? [[0, 330, W, 690]] : T[id].n ? [[0, 0, W, H]] : [];
+  const cells = (id, text, i) => id === 'slash' || (id === 'item' && !i) ? SLASH : id === 'item' ? [[0, 0, W, H]] : id === 'frame' ? [FRAME] : id === 'side' ? SIDE : id === 'strips' ? STRIPS : id === 'trio' ? TRIO : id === 'bands' ? BANDS : id === 'stagger' ? STAG : id === 'topset' ? [[0, 0, W, H], TOPIN] : id === 'inset' ? [[0, 0, W, H], [70, 400, 350, 440]] : id === 'pair' ? [[130, 120, 570, 600], [470, 530, 480, 560]] : id === 'page' || (id === 'cover' && i > 0) ? PAIR : id === 'four' ? [0, 1, 2, 3].map(i => [(i % 2) * 541, (i >> 1) * 676, 539, 674]) : id === 'two' ? [[0, 0, W, 673], [0, 677, W, 673]] : id === 'face' && halves(text)[1] ? [[0, 330, W, 690]] : T[id].n ? [[0, 0, W, H]] : [];
   const probe = document.createElement('canvas');
   const boxOf = (id, text, o) => { draw(probe, id, [], { ...o, text, dx: 0, dy: 0 }, .02); return box; };
-  window.Cards = { FACES, MOVE, cells, boxOf, T, draw, FONTS, byline, halves, W, H };
+  window.Cards = { BACK, FACES, MOVE, cells, boxOf, T, draw, FONTS, byline, halves, W, H };
 })();

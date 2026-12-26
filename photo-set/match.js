@@ -164,5 +164,49 @@
       return { p, v };
     }).sort((a, b) => b.v - a.v).slice(0, n).map(x => x.p);
   }
-  root.Match = { read, pick, others, score, NAME, isMood, scenes: Object.keys(SCENES), moods: Object.keys(MOODS) };
+  // ---- 추천: 글의 느낌 → 글씨체와 틀, 사진 수·모양 → 배치 ----
+  const TONE = {
+    soft: ['sad', 'empty', 'calm', 'dreamy', 'romantic', 'love', 'alone', 'night', 'rain', 'snow'], fun: ['funny', 'shock', 'angry', 'smug', 'happy', 'party', 'hush'],
+    strong: ['strong', 'hope', 'fight', 'hero', 'gym', 'run'], think: ['think', 'book', 'talk', 'fall'], warm: ['cozy', 'family', 'cat', 'dog', 'home', 'write', 'friends', 'dessert'],
+  };
+  const FACE = {
+    soft: ['batang', 'song', 'hahm', 'dodum'], fun: ['jua', 'dohyeon', 'dot', 'bagel', 'gaegu'], strong: ['fat', 'sans', 'dohyeon', 'brush'],
+    think: ['serif', 'hahm', 'song', 'batang'], warm: ['gaegu', 'dodum', 'pen', 'jua'], info: ['sans', 'dohyeon', 'fat', 'hahm'],
+  };
+  const NAMES = { soft: '감성', fun: '재미', strong: '힘', think: '생각', warm: '포근함', info: '정보' };
+  const FIT = {
+    slash: { fun: 1.1, info: 1.2 }, item: { info: 1.8, warm: .5 }, side: { fun: 1.3, info: 1 }, frame: { info: .8, think: .8, warm: .7, soft: .5 },
+    soft: { soft: 2, warm: 1.2, think: .8 }, dark: { soft: 1.3, strong: 1.3, think: 1 }, quote: { think: 1.8, strong: 1.2 }, joke: { fun: 2 }, face: { fun: 1.5 }, strips: { fun: 1.1 }, news: { fun: 1 },
+    say: { fun: 1.2, warm: 1, info: .9 }, poster: { strong: 1.6, info: .6 }, bar: { info: 1.4, strong: .8 }, cover: { info: 1.5, strong: .7 }, topset: { info: 1.3, think: .8, warm: .6 }, inset: { fun: 1.3 }, trio: { info: .7, warm: .8 }, bands: { warm: .5, fun: .5 },
+    stagger: { soft: .9, warm: .9 }, pair: { warm: 1.1, info: .4 }, four: { warm: .5, info: .5 }, noti: { strong: .8, warm: .5 }, title: { strong: 1.1, info: .5 }, mark: { think: .8, info: .7 }, duo: { info: .9, fun: .5 }, list: { info: .5 }, post: { think: .6 }, two: { fun: .5 }, page: { info: .5 },
+  };
+  function tone(text) {
+    const f = read(text), v = {};
+    for (const k in TONE) v[k] = f.reduce((a, x) => a + (TONE[k].includes(x.id) ? x.w * (x.mood ? 1.2 : .8) : 0), 0);
+    v.info = .6 + (/방법|정리|모음|추천|이유|가지|총정리|꿀팁|하는 법|\d+(?:원|개|곳|일|분|위)/.test(text) ? 1.6 : 0);
+    return Object.entries(v).sort((a, b) => b[1] - a[1]);
+  }
+  // 긴 글에는 손글씨·붓처럼 읽기 힘든 글씨체를 권하지 않는다
+  function faces(text) {
+    const [a, b] = tone(text), long = text.length > 60, hard = ['pen', 'brush', 'dokdo', 'bagel', 'fat', 'bw'];
+    return { why: NAMES[a[0]], list: [...new Set([...FACE[a[0]], ...(b[1] > .8 ? FACE[b[0]] : [])])].filter(x => !long || !hard.includes(x)).slice(0, 3) };
+  }
+  // 사진이 칸에 들어갈 때 얼마나 잘리나 (0 = 안 잘림)
+  const crop = (p, [, , w, h]) => Math.abs(Math.log(((p.w || 4) / (p.h || 5)) / (w / h)));
+  function arrange(ps, cells) {
+    if (ps.length < 2 || ps.length !== cells.length) return ps;
+    let best = ps, bv = Infinity;
+    (function go(left, got, v) { if (v >= bv - 1e-6) return; if (!left.length) { bv = v; best = got; return; } left.forEach((p, i) => go(left.filter((_, k) => k !== i), [...got, p], v + crop(p, cells[got.length]))); })(ps, [], 0);
+    return best;
+  }
+  // 배치 점수: 글 느낌 + 내 사진 수와 칸 수가 맞는지 + 덜 잘리는지
+  function layout(id, n, cells, text, own) {
+    if (n) n = cells.length; const t = tone(text), f = FIT[id] || {}; let v = t.reduce((a, [k, x]) => a + (f[k] || 0) * Math.min(x, 2), 0);
+    if (own && own.length) {
+      const have = Math.min(own.length, 4); v = v * .5 + (n === have ? 3 : n ? 1.6 - Math.abs(n - have) : -3);
+      if (n && n <= own.length) { const use = arrange(own.slice(0, n), cells); v -= 1.1 * use.reduce((a, p, i) => a + crop(p, cells[i]), 0) / n; }
+    }
+    return v;
+  }
+  root.Match = { faces, arrange, layout, read, pick, others, score, NAME, isMood, scenes: Object.keys(SCENES), moods: Object.keys(MOODS) };
 })(typeof window !== 'undefined' ? window : globalThis);
