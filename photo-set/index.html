@@ -18,7 +18,7 @@
   :root { color-scheme: dark; --bg: #000; --text: #f1f1ef; --sub: #a3a5a8; --line: #333538; --fill: #1b1c1e; --accent: #ffe45c; --on: #17181a; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
-  main { max-width: 620px; margin: 0 auto; padding: 22px 16px 60px; }
+  main { max-width: 620px; margin: 0 auto; padding: 22px 16px 110px; }
   h1 { font: 900 min(31px, 8.3vw)/1.3 "Noto Sans KR", sans-serif; letter-spacing: -.035em; margin: 0 0 10px; }
   h1 mark { color: #111; padding: 0 .14em; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 68% / 100% 78%; animation: ink .7s .25s ease-out backwards; }
   @keyframes ink { from { background-size: 0 78%; color: #f4f4f1; } }
@@ -35,9 +35,14 @@
   .under { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; color: var(--sub); }
   .txt { min-height: 44px; color: var(--accent); font-size: 15px; font-weight: 900; white-space: nowrap; }
   #ideas { display: flex; gap: 6px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 2px; scrollbar-width: none; } #ideas button { flex: 0 0 auto; max-width: 210px; min-height: 58px; padding: 8px 12px; text-align: left; background: var(--fill); border-radius: 8px; font-size: 14px; line-height: 1.4; } #ideas b { display: block;   color: var(--accent); font-size: 13.5px; font-weight: 900; } #ideas span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #ownHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: #a5a8ad; } #ownHead:has(#ownDel[hidden]) { display: none; }
-  #own .ph[data-n]::after { content: attr(data-n); position: absolute; right: 3px; bottom: 3px; min-width: 18px; border-radius: 9px; background: var(--accent); color: #111; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; } #own .ph[data-n] { outline: 2px solid var(--accent); outline-offset: -2px; } #own.del .ph { opacity: .55; } #own.del .ph::after { content: '✕' !important; position: absolute; inset: 0; min-width: 0; background: none; color: #fff; font-size: 20px; line-height: 60px; border-radius: 0; text-align: center; }
-  #own { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; } #own button { flex: 0 0 auto; height: 60px; padding: 0 18px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; } #own .ph { width: 48px; padding: 0; overflow: hidden; position: relative; border: 0; } #own img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .wallHead, .madeHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; } .wallHead b { font-size: 15px; font-weight: 900; }
+  #wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  #wall button { position: relative; aspect-ratio: 4/5; overflow: hidden; border-radius: 8px; background: var(--fill); font-size: 14px; } #wall #addOwn { border: 1px solid var(--line); font-weight: 900; color: var(--accent); }
+  #wall img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #wall [data-n]::after { content: attr(data-n); position: absolute; right: 6px; top: 6px; min-width: 26px; border-radius: 13px; background: var(--accent); color: #111; font-size: 15px; font-weight: 900; line-height: 26px; text-align: center; } #wall [data-n]::before { content: ''; position: absolute; inset: 0; border: 4px solid var(--accent); border-radius: 8px; }
+  #wall.del .my::after { content: '지우기'; position: absolute; inset: 0; display: grid; place-items: center; min-width: 0; border-radius: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; }
+  #bar { position: fixed; inset: auto 0 0; z-index: 3; display: flex; align-items: center; gap: 10px; max-width: 620px; margin: 0 auto; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.92); border-top: 1px solid var(--line); } #bar .go { flex: 1 0 auto; min-height: 50px; font-size: 16px; font-weight: 900; }
+  #barPics, .picked { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; min-width: 0; } #barPics:empty { display: none; } #barPics img { flex: 0 0 38px; width: 38px; height: 48px; object-fit: cover; border-radius: 5px; } .picked { margin-bottom: 12px; } .picked img { flex: 0 0 48px; width: 48px; height: 60px; object-fit: cover; border-radius: 6px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 8px; margin-top: 6px; }
   #cat { margin-bottom: 12px; } #cat button { flex: 1; min-width: 0; }
   .grid button { text-align: left; font-size: 13px; color: var(--sub); min-width: 0; }
@@ -69,7 +74,7 @@
   #toast:not(:popover-open) { display: none; }
   footer { margin-top: 40px; font-size: 13px; color: var(--sub); } footer p { margin: 0 0 8px; } footer button { min-height: 44px; text-decoration: underline; }
   [hidden] { display: none !important; }
-  .pc main { max-width: 1120px; padding-top: 40px; } .pc .grid { grid-template-columns: repeat(5, 1fr); gap: 22px 14px; } .pc #top { max-width: 620px; }
+  .pc main { max-width: 1120px; padding-top: 40px; } .pc .grid { grid-template-columns: repeat(5, 1fr); gap: 22px 14px; } .pc #top { max-width: 620px; } .pc #wall { grid-template-columns: repeat(6, 1fr); gap: 8px; } .pc #bar { max-width: 1120px; }
   .pc dialog { max-width: 980px; height: 92dvh; margin: auto; } .pc .ed { display: grid; grid-template-columns: 460px 1fr; align-items: start; } .pc .stage > canvas { height: 560px; }
 </style>
 </head>
@@ -77,16 +82,22 @@
 <main>
   <div id="top">
     <h1 lang="en">One line in.<br>A <mark>finished post</mark> out.</h1>
-    <p class="lead">한 줄만 쓰면 사진, 글씨체, 배치까지 알아서 완성해요</p>
+    <p class="lead">글을 쓰면 어울리는 사진이 쫙 나와요. 고르면 게시물이 돼요</p>
     <textarea id="text" aria-label="게시물에 들어갈 글" placeholder="올릴 글을 여기에"></textarea>
     <div id="ideas" aria-label="요즘 글귀"></div>
-    <div class="under"><span id="read"></span><button class="txt" id="split" hidden></button><button class="txt" id="again">그림 바꾸기</button></div>
+    <div class="under"><span id="read"></span><button class="txt" id="again">다른 사진 보기</button></div>
     <div class="row kinds"><div class="chips" aria-label="그림 갈래" id="kind"></div></div>
-    <div id="ownHead"><span id="ownSay"></span><button class="txt" id="ownDel" hidden>지우기</button></div>
-    <div id="own"><button id="addOwn">내 사진 넣기</button></div>
   </div>
-  <div class="seg" id="cat"><button data-c="" aria-pressed="true">전체</button><button data-c="cover">표지</button><button data-c="line">글귀</button><button data-c="fun">짤</button><button data-c="list">정리</button></div>
-  <div class="grid" id="grid"></div>
+  <section id="pick">
+    <div class="wallHead"><b id="wallSay"></b><button class="txt" id="ownDel" hidden>내 사진 지우기</button></div>
+    <div id="wall"></div>
+  </section>
+  <section id="made" hidden>
+    <div class="madeHead"><button class="txt" id="back">‹ 사진 다시 고르기</button><button class="txt" id="split" hidden></button></div>
+    <div class="picked" id="picked"></div>
+    <div class="seg" id="cat"><button data-c="" aria-pressed="true">전체</button><button data-c="cover">표지</button><button data-c="line">글귀</button><button data-c="fun">짤</button><button data-c="list">정리</button></div>
+    <div class="grid" id="grid"></div>
+  </section>
   <footer>
     <p>그림 <span id="total"></span>장은 저작권이 끝났거나(퍼블릭 도메인) 자유롭게 쓰라고 공개된(CC0) 것만 골랐어요. 만든 이와 출처는 그림마다 적혀 있어요.</p>
     <p>사진 속 사람이 그 말을 했거나 상품을 추천하는 것처럼 보이게 쓰지는 마세요. 초상권은 저작권과 따로 있어요. 무성영화와 옛 만화는 나라에 따라 보호 기간이 다를 수 있어요.</p>
@@ -94,6 +105,7 @@
     <a href="../">사이트 목록</a> · <button id="pc"></button>
   </footer>
 </main>
+<div id="bar" hidden><div id="barPics"></div><button class="go" id="make"></button></div>
 <dialog id="dlg" aria-label="게시물 고치기">
   <div class="dh"><button id="dx">닫기</button><button class="go" id="save"></button></div>
   <div class="ed">
@@ -185,14 +197,15 @@ function choose(id, text, n, ban, seen) {
 const settle = (id, ps, text, i) => ['trio', 'stagger', 'pair'].includes(id) ? Match.arrange(ps, Cards.cells(id, text, i)) : ps;
 // 두 장에 이어지는 사진: 짝이 되는 장은 늘 같은 사진, 같은 자리를 쓴다
 const twin = (id, list, from) => { if (id === 'wide') list.forEach((s, i) => { const o = i % 2 && !s.end ? list[i - 1] : 0; if (!o) return; const [a, b] = from === i ? [s, o] : [o, s]; b.ps = a.ps.slice(); b.v = a.v; }); return list; };
+// 고른 사진(own)이 있으면 그 사진들만 쓴다. 모자라면 처음 것부터 다시 쓰고, 한 장만 쓰는 틀은 틀마다 다른 사진으로 시작한다
+const needOf = (id, i) => id === 'cover' && i === 0 ? 1 : id === 'item' && i === 0 ? 3 : T[id].n, mostNeed = (id, text) => Math.max(...(T[id].multi ? text.split(/\n\s*\n/) : [text]).map((_, i) => needOf(id, i)));
 function slides(id, text) {
-  let mineAt = 0; const need = (id, i) => id === 'cover' && i === 0 ? 1 : id === 'item' && i === 0 ? 3 : T[id].n;
+  let mineAt = own.length > T[id].n ? ORDER.indexOf(id) % own.length : 0; const need = needOf;
   const t = T[id], parts = t.multi ? text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).slice(0, 10) : [text.trim()], ban = new Set();
   return twin(id, parts.map((part, i) => {
-    let ps; const n = need(id, i), mineNow = own.slice(mineAt, mineAt + n); mineAt += n;
-    if (id === 'two') ps = Cards.halves(part).flatMap((h, i) => { const r = choose(id, h || part, 1, ban, usedAll); r.forEach(p => ban.add(p.id)); return r; });
+    let ps; const n = need(id, i), mineNow = own.length ? Array.from({ length: n }, (_, k) => own[(mineAt + k) % own.length]) : []; mineAt += n;
+    if (own.length) ps = mineNow; else if (id === 'two') ps = Cards.halves(part).flatMap((h, i) => { const r = choose(id, h || part, 1, ban, usedAll); r.forEach(p => ban.add(p.id)); return r; });
     else { ps = n ? choose(id, part, n, ban, usedAll) : []; ps.forEach(p => ban.add(p.id)); }
-    mineNow.forEach((p, k) => { ps[k] = p; });
     ps = settle(id, ps, part, i);
     return { id, i, total: parts.length, text: part, ps, pos: autoPos(id, ps) };
   }));
@@ -228,7 +241,7 @@ function forms(t) {
   const o = { check: list, steps: listy && n >= 3 && n <= 8 && !vs && !kv && !plan, table: vs >= 3, stat: /\d/.test(t) && n <= 4 && t.length < 60 && !vs && !kv, receipt: kv >= 2 && !pc && !plan || /영수증/.test(h) && n > 2, search: n <= 7 && l.every(x => x.length <= 26) && !vs && !kv, dict: n >= 2 && n <= 4 && /^\S{2,8}$/.test(h) && !vs && !kv, mag: n <= 5 && l.every(x => x.length <= 26) && !vs && !kv, versus: vs === 1 && n <= 3, type: n <= 5 && l.every(x => x.length <= 12) && !vs && !kv || n === 1 && t.length <= 26 && !vs && !kv, bingo: n >= 10 && short, chart: pc >= 2 };
   o.top = o.search && n > 2 && l.every(x => x.startsWith(h)) ? 'search' : o.dict && l.slice(1).every(x => /[.]$/.test(x)) ? 'dict' : o.bingo && /빙고/.test(h) ? 'bingo' : o.chart ? 'chart' : o.table ? 'table' : o.versus ? 'versus' : o.receipt ? 'receipt' : o.steps && /방법|순서|단계|하는 법|는 법/.test(h) ? 'steps' : o.check && /체크|준비물|챙길|할 일|습관|목록|가지/.test(h) ? 'check' : o.stat && /^\D*\d[\d,.]*\s*(%|퍼센트|배|명|번|만|억)/.test(t) ? 'stat' : ''; return o;
 }
-function refresh() {
+function build() {
   const text = $('text').value.trim(); keep('text', $('text').value); remember(text); usedAll.clear(); for (const k in shown) usedAll.set(k, shown[k]);
   // 글 모양에 맞는 틀을 맨 앞으로: 여러 줄이면 번호 정리, '이름: 말' 두 개면 위아래 두 칸, 길면 글 카드
   const own_ = forms(text);
@@ -236,14 +249,46 @@ function refresh() {
   for (const id of ORDER) {
     const s = sets[id] = slides(id, text || T[id].sample), b = $('grid').querySelector(`[data-t=${id}]`);
     if (!b.hidden) s.forEach(x => new Set(x.ps).forEach(p => usedAll.set(p.id, (usedAll.get(p.id) || 0) + .7)));   // 카드끼리 같은 그림이 겹치지 않게
-    b.style.order = id === top ? -1 : 0; b.hidden = (cat && T[id].cat !== cat) || !!text && (id in own_ ? !own_[id] : id === 'memo' ? lines.length < 3 : id === 'cal' ? !/\d{1,2}\s*월/.test(lines[0]) || !/^[\d~\-,일\s]+:/m.test(text) : id === 'duo' ? para || lines.length !== 2 : ['bar', 'say', 'inset', 'strips', 'news', 'topset', 'trio', 'bands', 'side', 'slash', 'scrap'].includes(id) ? !para && lines.length > 4 : ['item', 'wide'].includes(id) ? !para : id === 'stagger' ? !para && text.length > 26 : id === 'poster' ? [...lines[0]].length > 12 : id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
+    b.style.order = id === top ? -1 : 0; b.hidden = (cat && T[id].cat !== cat) || (own.length && mostNeed(id, text) > own.length) || !!text && (id in own_ ? !own_[id] : id === 'memo' ? lines.length < 3 : id === 'cal' ? !/\d{1,2}\s*월/.test(lines[0]) || !/^[\d~\-,일\s]+:/m.test(text) : id === 'duo' ? para || lines.length !== 2 : ['bar', 'say', 'inset', 'strips', 'news', 'topset', 'trio', 'bands', 'side', 'slash', 'scrap'].includes(id) ? !para && lines.length > 4 : ['item', 'wide'].includes(id) ? !para : id === 'stagger' ? !para && text.length > 26 : id === 'poster' ? [...lines[0]].length > 12 : id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
     s.style = {}; b.classList.remove('rec');
   }
   shownNow = [...new Set(ORDER.filter(id => !$('grid').querySelector(`[data-t=${id}]`).hidden).flatMap(id => sets[id][0].ps.map(p => p.id)))];
   recommend(text, top); splitBtn();
   for (const id of ORDER) paint($('grid').querySelector(`[data-t=${id}]`).firstChild, id, sets[id][0], sets[id].style, .5).catch(() => {});
-  const f = text ? Match.read(text) : []; $('read').textContent = !text ? '예시예요. 글을 쓰면 바뀌어요' : f.length ? '읽은 느낌: ' + f.slice(0, 4).map(x => x.name).join(', ') : '빈 줄로 나누면 여러 장이 돼요';
 }
+/* ---- 첫 화면: 글에 어울리는 순서로 사진을 모두 펼친다. 고른 사진(own)은 앞에 모아 둔다 ---- */
+let step = 'pick';
+const src = p => `<img loading="lazy" src="${thumb(p)}" alt="" style="object-position:${p.x ?? 50}% ${p.y ?? 50}%">`;
+function showWall() {
+  const text = $('text').value.trim(), f = text ? Match.read(text) : [], b = bias('', f), r = rng('벽' + text.slice(0, 40) + nonce), fun = f.some(x => x.id === 'funny'), del = $('wall').classList.contains('del');
+  const v = p => Match.score(p, f).s * 1.6 + b(p) + (p.mine ? 1.2 : 0) + (fun && p.fun ? .8 : 0) + (p.k === 'photo' ? .35 : 0) + r() * (nonce ? 1.3 : .7);
+  const list = [...(kind === 'mine' ? mine : [...mine, ...pool(kind)])].map(p => [v(p), p]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  $('wall').innerHTML = '<button id="addOwn">내 사진<br>넣기</button>' + [...own, ...list.filter(p => !own.includes(p))].map(p => { const n = own.indexOf(p) + 1; return `<button data-id="${p.id}" ${n ? `data-n="${n}"` : ''} ${p.mine ? 'class="my"' : ''} aria-pressed="${!!n}" aria-label="${esc(p.n || '사진')}${n ? ' ' + n + '번째' : ''}">${src(p)}</button>`; }).join('');
+  $('ownDel').hidden = !mine.length || (kind !== 'mine' && !del); $('ownDel').textContent = del ? '다 지웠어요' : '내 사진 지우기';
+  $('wallSay').textContent = del ? '지울 사진을 누르세요' : kind === 'mine' ? `내 사진 ${mine.length}장` : text ? '어울리는 사진부터 나와요' : '마음에 드는 사진을 고르세요';
+  $('read').textContent = !text ? '' : f.length ? '읽은 느낌: ' + f.slice(0, 4).map(x => x.name).join(', ') : '';
+}
+function showBar() {
+  const text = $('text').value.trim(); $('bar').hidden = step !== 'pick' || (!text && !own.length); $('barPics').innerHTML = own.map(src).join('');
+  $('make').textContent = own.length ? `${own.length}장으로 게시물 만들기` : '사진도 알아서 골라 만들기';
+}
+function refresh() { keep('text', $('text').value); showBar(); if (step === 'made') build(); else showWall(); }
+function go(to, back) {
+  if (step === to) return; step = to; $('top').hidden = $('pick').hidden = to === 'made'; $('made').hidden = to !== 'made';
+  if (to === 'made') { go.y = scrollY; $('picked').innerHTML = own.map(src).join(''); $('picked').hidden = !own.length; if (!back) history.pushState({ made: 1 }, ''); refresh(); later(); scrollTo(0, 0); } else { refresh(); scrollTo(0, go.y || 0); }
+}
+addEventListener('popstate', () => { if ($('dlg').open) { $('dlg').close(); history.pushState({ made: 1 }, ''); } else go('pick', true); });
+$('back').onclick = () => history.back();
+$('make').onclick = () => { if (!$('text').value.trim()) { $('text').focus(); return toast('사진에 넣을 글을 먼저 써 주세요'); } go('made'); };
+$('wall').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; if (b.id === 'addOwn') return $('file').click(); const p = [...mine, ...PHOTOS].find(m => m.id === b.dataset.id), i = own.indexOf(p); if (!p) return;
+  if ($('wall').classList.contains('del')) { if (!p.mine) return; mine.splice(mine.indexOf(p), 1); if (i >= 0) own.splice(i, 1); db.then(d => d.transaction('mine', 'readwrite').objectStore('mine').delete(p.id)).catch(() => {}); if (!mine.length) $('wall').classList.remove('del'); ownRow(); return refresh(); }
+  if (i >= 0) own.splice(i, 1); else if (own.length >= 10) return toast('사진은 10장까지 고를 수 있어요'); else own.push(p);
+  // 누른 자리에서 번호만 바꾼다 (고를 때마다 사진이 움직이면 헷갈린다)
+  $('wall').querySelectorAll('[data-id]').forEach(x => { const n = own.findIndex(o => o.id === x.dataset.id) + 1; if (n) x.dataset.n = n; else delete x.dataset.n; x.setAttribute('aria-pressed', !!n); }); showBar();
+};
+$('ownDel').onclick = () => { $('wall').classList.toggle('del'); refresh(); };
+function ownRow() { if (!mine.length && kind === 'mine') kind = kind2 = ''; chips('kind', kind); }
 /* ---- 요즘 글귀: 철에 맞는 것 → 요즘 많이 찾는 말 → 늘 쓰는 것(날마다 순서가 바뀜) ---- */
 let ideas = [];
 function showIdeas(hot) {
@@ -413,7 +458,7 @@ function look(src) {
   const n = (w - 2) * (h - 2), q = v => Math.round(v), low = Math.min(...band);
   return { x: q(sw ? sx / sw / w * 100 : 50), y: q(sw ? sy / sw / h * 100 : 50), b: band[2] <= low * 1.15 ? 'bot' : band[0] === low ? 'top' : 'mid', c: [l / n, s / n, t / n] };
 }
-db.then(d => { const q = d.transaction('mine').objectStore('mine').getAll(); q.onsuccess = () => { mine = q.result.sort((a, b) => b.id < a.id ? -1 : 1)  .map(wrapMine); ownRow(); if (kind === 'mine') refresh(); }; }).catch(() => {});
+db.then(d => { const q = d.transaction('mine').objectStore('mine').getAll(); q.onsuccess = () => { mine = q.result.sort((a, b) => b.id < a.id ? -1 : 1)  .map(wrapMine); ownRow(); if (mine.length && step === 'pick') refresh(); }; }).catch(() => {});
 async function addMine(f) {
   const u = URL.createObjectURL(f), im = await getImg(u), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
   c.width = im.naturalWidth * k; c.height = im.naturalHeight * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
@@ -429,20 +474,7 @@ $('file').onchange = async () => {
   for (const f of fs) try { got.push(await addMine(f)); } catch (e) { bad++; }
   if (bad) toast('열 수 없는 사진 ' + bad + '장은 뺐어요'); if (!got.length) return;
   if ($('dlg').open) { const s = S(); got.slice(0, s.ps.length - slot).forEach((p, k) => { if (s.v) delete s.v[slot + k]; s.ps[slot + k] = p; }); s.pos = autoPos(cur.id, s.ps); twin(cur.id, cur.list, at); pics(); render(); }
-  else { if (got.length <= 4) own.push(...got); else { own = []; setKind('mine'); toast(got.length + '장을 넣었어요. 글에 맞춰 골라 쓸게요'); } ownRow(); refresh(); }
-};
-/* 첫 화면의 보관함: 누른 순서대로 번호가 붙고 모든 틀에 먼저 들어간다. 고르지 않으면 보관만 해 둔다 */
-function ownRow() {
-  const b = $('own'), x = b.scrollLeft; b.querySelectorAll('.ph').forEach(e => e.remove()); $('ownDel').hidden = !mine.length; if (!mine.length) b.classList.remove('del');
-  const del = b.classList.contains('del'); $('ownDel').textContent = del ? '다 지웠어요' : '지우기'; $('ownSay').textContent = del ? '지울 사진을 누르세요' : own.length ? `${own.length}장을 이 순서로 써요` : `내 사진 ${mine.length}장`;
-  if (!mine.length && kind === 'mine') kind = kind2 = ''; chips('kind', kind);
-  b.insertAdjacentHTML('beforeend', mine.map(p => { const n = own.indexOf(p) + 1; return `<button class="ph" data-id="${p.id}" ${n ? `data-n="${n}"` : ''} aria-pressed="${!!n}" aria-label="내 사진${n ? ' ' + n + '번째' : ''}"><img loading="lazy" src="${thumb(p)}" alt=""></button>`; }).join('')); b.scrollLeft = x;
-}
-$('ownDel').onclick = () => { $('own').classList.toggle('del'); ownRow(); };
-$('own').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; if (b.id === 'addOwn') return $('file').click(); const p = mine.find(m => m.id === b.dataset.id), i = own.indexOf(p);
-  if ($('own').classList.contains('del')) { mine.splice(mine.indexOf(p), 1); if (i >= 0) own.splice(i, 1); db.then(d => d.transaction('mine', 'readwrite').objectStore('mine').delete(p.id)).catch(() => {}); } else if (i >= 0) own.splice(i, 1); else own.push(p);
-  ownRow(); refresh();
+  else { if (own.length + got.length <= 10) own.push(...got); else { setKind('mine'); toast(got.length + '장을 넣었어요. 쓸 사진을 골라 주세요'); } ownRow(); refresh(); }
 };
 $('hi').onclick = () => { const t = $('edit'), a = t.selectionStart, b = t.selectionEnd, v = t.value; if (a === b) return toast('강조할 글자를 먼저 골라 주세요'); const s = v.slice(a, b), on = /^\*[^*]+\*$/.test(s); t.value = v.slice(0, a) + (on ? s.slice(1, -1) : s.replace(/\*/g, '').split('\n').map(x => x.trim() ? `*${x.trim()}*` : x).join('\n')) + v.slice(b); S().text = t.value; render(); };
 
