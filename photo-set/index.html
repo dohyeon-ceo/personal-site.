@@ -24,7 +24,7 @@
   @keyframes ink { from { background-size: 0 78%; color: #f4f4f1; } }
   @media (prefers-reduced-motion: reduce) { h1 mark { animation: none; } }
   .lead { margin: 0 0 16px; font-size: 15px; color: var(--sub); }
-  h2 { font-size: 15px; margin: 22px 0 8px; }
+  h2 { font-size: 15px; font-weight: 900; margin: 22px 0 8px; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   textarea, input[type=text] { display: block; width: 100%; padding: 14px; font: inherit; color: inherit; background: var(--fill); border: 1px solid var(--line); border-radius: 8px; resize: none; }
@@ -32,8 +32,8 @@
   ::placeholder { color: var(--sub); opacity: 1; }
   #text { min-height: 100px; field-sizing: content; max-height: 240px; }
   .under { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; color: var(--sub); }
-  .txt { min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 500; white-space: nowrap; }
-  #ideas { display: flex; gap: 6px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 2px; scrollbar-width: none; } #ideas button { flex: 0 0 auto; max-width: 210px; min-height: 58px; padding: 8px 12px; text-align: left; background: var(--fill); border-radius: 8px; font-size: 14px; line-height: 1.4; } #ideas b { display: block; font-size: 12px; font-weight: 500; color: var(--accent); } #ideas span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .txt { min-height: 44px; color: var(--accent); font-size: 15px; font-weight: 900; white-space: nowrap; }
+  #ideas { display: flex; gap: 6px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 2px; scrollbar-width: none; } #ideas button { flex: 0 0 auto; max-width: 210px; min-height: 58px; padding: 8px 12px; text-align: left; background: var(--fill); border-radius: 8px; font-size: 14px; line-height: 1.4; } #ideas b { display: block;   color: var(--accent); font-size: 13.5px; font-weight: 900; } #ideas span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #ownHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: #a5a8ad; } #ownHead:has(#ownDel[hidden]) { display: none; }
   #own .ph[data-n]::after { content: attr(data-n); position: absolute; right: 3px; bottom: 3px; min-width: 18px; border-radius: 9px; background: var(--accent); color: #111; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; } #own .ph[data-n] { outline: 2px solid var(--accent); outline-offset: -2px; } #own.del .ph { opacity: .55; } #own.del .ph::after { content: '✕' !important; position: absolute; inset: 0; min-width: 0; background: none; color: #fff; font-size: 20px; line-height: 60px; border-radius: 0; text-align: center; }
   #own { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; } #own button { flex: 0 0 auto; height: 60px; padding: 0 18px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; } #own .ph { width: 48px; padding: 0; overflow: hidden; position: relative; border: 0; } #own img { width: 100%; height: 100%; object-fit: cover; display: block; }
