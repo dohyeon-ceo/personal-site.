@@ -19,7 +19,8 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
   main { max-width: 620px; margin: 0 auto; padding: 22px 16px 60px; }
-  h1 { font: 400 27px/1.25 "Black Han Sans", "Noto Sans KR", sans-serif; margin: 0 0 14px; }
+  h1 { font: 900 31px/1.12 "Noto Sans KR", sans-serif; letter-spacing: -.035em; margin: 0 0 10px; }
+  .lead { margin: 0 0 16px; font-size: 15px; color: var(--sub); }
   h2 { font-size: 15px; margin: 22px 0 8px; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -71,7 +72,8 @@
 <body>
 <main>
   <div id="top">
-    <h1>글을 쓰면<br>게시물이 돼요</h1>
+    <h1 lang="en">One line in.<br>A finished post out.</h1>
+    <p class="lead">한 줄만 쓰면 사진, 글씨체, 배치까지 알아서 완성해요</p>
     <textarea id="text" aria-label="게시물에 들어갈 글" placeholder="올릴 글을 여기에"></textarea>
     <div id="ideas" aria-label="요즘 글귀"></div>
     <div class="under"><span id="read"></span><button class="txt" id="split" hidden></button><button class="txt" id="again">그림 바꾸기</button></div>
@@ -107,6 +109,8 @@
       <div class="row picOnly"><span>사진 느낌</span><div class="seg" id="tone"><button data-v="none">원래</button><button data-v="gray">흑백</button><button data-v="film">필름</button><button data-v="flash">디카</button><button data-v="dream">몽환</button><button data-v="vhs">비디오</button></div></div>
       <div class="row picOnly"><label for="dim">어둡게</label><input type="range" id="dim" min="0" max="85"></div>
       <h2><label for="name">내 계정 이름 (작게 들어가요)</label></h2><input type="text" id="name" maxlength="30" autocomplete="off">
+      <div id="askBox"><h2>부탁 한마디</h2><div class="seg" id="ask"><button data-v="">없음</button><button data-v="save">저장</button><button data-v="talk">댓글</button><button data-v="send">공유</button></div><p id="askSay"></p></div>
+      <h2><label for="cap">본문 글</label></h2><textarea id="cap" rows="6"></textarea><button class="txt" id="capCopy">본문 복사</button>
       <div id="credBox"><h2>그림 출처</h2><ul class="cred" id="cred"></ul><button class="txt" id="copy">출처 복사</button></div>
     </div>
   </div>
@@ -137,7 +141,7 @@ const bigImg = p => p.mine ? img(p) : getImg(p.u, true).catch(() => { lowRes = t
 const LIKE = {
   scrap: { photo: .9, old: .6, f: -.4 }, slash: { photo: 1, old: .3, e: .4 }, item: { photo: .8, old: .5, e: .2 }, side: { photo: .6, f: .6, old: .3, film: .3, e: .5 }, frame: { photo: .8, film: .5, old: .6, e: .3 },
   strips: { f: 1.2, film: .5, old: .3, e: .4 }, news: { photo: .4, f: 1, film: .4, old: .5, e: .5 }, topset: { old: .9, photo: .5, e: .3 }, trio: { photo: .7, old: .5, e: .3 }, bands: { photo: .6, old: .4, f: .3 }, stagger: { art: .8, old: .4, comic: .5, f: -.5 },
-  dark: { old: 1.1, photo: 1.2, film: .1, f: -1.6, e: .3 }, mark: { old: 0.9, photo: .6, film: .7, art: .3, e: .5 }, post: { photo: .6, f: -.8 }, list: { old: 0.5, photo: .9, f: -1.2 }, soft: { old: 0.8, photo: 1.3, f: -1.4 }, poster: { old: 0.9, photo: 1, e: .4, f: -.6 }, say: { old: 0.7, photo: .8, e: .5, f: .3 }, bar: { old: 0.6, photo: .5, f: 1, e: .5 }, duo: { old: 0.8, photo: 1, e: .5, f: -.3 }, inset: { photo: .3, f: 1.2, e: .3 }, pair: { old: 0.6, photo: 1, f: -.6 }, cover: { old: 0.5, photo: .9, e: .7, f: -.6 }, joke: { old: 0.8, film: .8, photo: .4, f: .7, e: .7 }, page: { photo: 1.2, f: -.8 }, noti: { old: 0.8, photo: 1.1, film: .3, f: -1, e: .2 }, four: { old: 0.7, photo: .9, f: -1.2 },
+  wide: { photo: 1, old: .5, f: -.6 }, dark: { old: 1.1, photo: 1.2, film: .1, f: -1.6, e: .3 }, mark: { old: 0.9, photo: .6, film: .7, art: .3, e: .5 }, post: { photo: .6, f: -.8 }, list: { old: 0.5, photo: .9, f: -1.2 }, soft: { old: 0.8, photo: 1.3, f: -1.4 }, poster: { old: 0.9, photo: 1, e: .4, f: -.6 }, say: { old: 0.7, photo: .8, e: .5, f: .3 }, bar: { old: 0.6, photo: .5, f: 1, e: .5 }, duo: { old: 0.8, photo: 1, e: .5, f: -.3 }, inset: { photo: .3, f: 1.2, e: .3 }, pair: { old: 0.6, photo: 1, f: -.6 }, cover: { old: 0.5, photo: .9, e: .7, f: -.6 }, joke: { old: 0.8, film: .8, photo: .4, f: .7, e: .7 }, page: { photo: 1.2, f: -.8 }, noti: { old: 0.8, photo: 1.1, film: .3, f: -1, e: .2 }, four: { old: 0.7, photo: .9, f: -1.2 },
   quote: { old: 1.1, art: 1.6, f: -1.8, e: .2 }, title: { old: 0.9, comic: .3, film: .4, e: .9, f: -.4 }, face: { old: 0.4, f: 1.9, film: .5, comic: .3, e: .2 },
   talk: { talk: 2 }, two: { old: 0.6, film: .3, photo: .4, f: -.3, e: .3 },
 };
@@ -155,7 +159,7 @@ const KINDS = Match.KINDS.filter(([k]) => pool(k).length > 3), chips = (box, now
 const proven = p => p.k === 'bg' || p.mine ? 0 : (p.face ? .25 : 0) + (p.q ? .25 - Math.min(.5, Math.abs(p.q - .4) * 1.2) : 0) - Math.max(0, p.c[0] - .65) * 1.2 - Math.max(0, p.c[1] - .6) * .8;
 function bias(id, found) {
   const L = LIKE[id] || {}, fun = found.some(f => f.id === 'funny');
-  return p => (p.k === 'bg' ? -2.5 : 0) + proven(p) + (L[p.k] || 0) + fond('k:' + p.k) * .4 + (p.eye ? L.e || 0 : 0) + (p.fun ? (fun ? Math.max(.4, L.f || 0) : L.f || 0) : 0) + (L.talk && p.t.includes('talk') ? L.talk : 0) + (HEAD.includes(id) && p.b === 'top' ? .7 : 0);
+  return p => (p.k === 'bg' ? -2.5 : 0) + proven(p) + (L[p.k] || 0) + fond('k:' + p.k) * .4 + (p.eye ? L.e || 0 : 0) + (p.fun ? (fun ? Math.max(.4, L.f || 0) : L.f || 0) : 0) + (L.talk && p.t.includes('talk') ? L.talk : 0) + (HEAD.includes(id) && p.b === 'top' ? .7 : 0) + (id === 'wide' ? (p.w / p.h > 1.3 ? 2 : -3) + Math.min(1.2, Math.abs((p.x ?? 50) - 50) / 12) : 0);
 }
 // 같은 글이면 같은 결과가 나오게 글자에서 난수를 만든다. '그림 바꾸기'를 누르면 nonce가 바뀐다
 function rng(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
@@ -169,29 +173,31 @@ function choose(id, text, n, ban, seen) {
 }
 // 칸 크기가 서로 다른 틀은 가로 사진은 넓은 칸, 세로 사진은 긴 칸으로 보낸다
 const settle = (id, ps, text, i) => ['trio', 'stagger', 'pair'].includes(id) ? Match.arrange(ps, Cards.cells(id, text, i)) : ps;
+// 두 장에 이어지는 사진: 짝이 되는 장은 늘 같은 사진, 같은 자리를 쓴다
+const twin = (id, list, from) => { if (id === 'wide') list.forEach((s, i) => { const o = i % 2 && !s.end ? list[i - 1] : 0; if (!o) return; const [a, b] = from === i ? [s, o] : [o, s]; b.ps = a.ps.slice(); b.v = a.v; }); return list; };
 function slides(id, text) {
   let mineAt = 0; const need = (id, i) => id === 'cover' && i === 0 ? 1 : id === 'item' && i === 0 ? 3 : T[id].n;
   const t = T[id], parts = t.multi ? text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).slice(0, 10) : [text.trim()], ban = new Set();
-  return parts.map((part, i) => {
+  return twin(id, parts.map((part, i) => {
     let ps; const n = need(id, i), mineNow = own.slice(mineAt, mineAt + n); mineAt += n;
     if (id === 'two') ps = Cards.halves(part).flatMap((h, i) => { const r = choose(id, h || part, 1, ban, usedAll); r.forEach(p => ban.add(p.id)); return r; });
     else { ps = n ? choose(id, part, n, ban, usedAll) : []; ps.forEach(p => ban.add(p.id)); }
     mineNow.forEach((p, k) => { ps[k] = p; });
     ps = settle(id, ps, part, i);
     return { id, i, total: parts.length, text: part, ps, pos: autoPos(id, ps) };
-  });
+  }));
 }
 // 그림 자리: 손으로 옮긴 값이 있으면 그것, 없으면 그림마다 정해 둔 초점. 명화는 액자 테두리가 안 보이게 조금 확대
 const view = (s, i) => (s.v && s.v[i] && [...s.v[i].slice(0, 3), 1]) || [s.ps[i]?.x ?? 50, s.ps[i]?.y ?? 50, s.ps[i]?.z || (s.ps[i]?.k === 'art' ? 1.07 : 1)];
 // 사진 전체에 흰 글을 얹는 틀: 사진이 밝을수록 저절로 더 어둡게 해서 글이 묻히지 않게 한다
-const FULL = ['soft', 'dark', 'say', 'bar', 'duo', 'quote', 'title', 'joke', 'news', 'cover', 'topset'];
+const FULL = ['wide', 'soft', 'dark', 'say', 'bar', 'duo', 'quote', 'title', 'joke', 'news', 'cover', 'topset'];
 const clearDim = s => { const p = s.ps[0], d = T[s.id].dim || 0; return Math.min(.6, Math.max(p.mine ? Math.min(.3, d) : d, d * .5 + Math.max(0, p.c[0] - .38) * .75)); };
 // 내 사진은 물건·사람이 잘 보이게 흑백으로 바꾸지 않고 덜 어둡게 한다
 const opt = (s, o) => ({ i: s.i, total: s.total, ...(s.ps.some(p => p.mine) ? { tone: 'none' } : {}), ...(FULL.includes(s.id) && !(s.id === 'cover' && s.i) && s.ps[0] ? { dim: clearDim(s) } : {}), text: s.text, name: load('name', ''), focus: s.ps.map((p, i) => view(s, i)), dx: s.dx, dy: s.dy, ...o, pos: o.pos || s.pos });
-async function paint(cv, id, s, o, scale, big) { const im = await Promise.all(s.ps.map(big ? bigImg : img)); Cards.draw(cv, id, im, opt(s, o), scale); }
+async function paint(cv, id, s, o, scale, big) { if (s.end) { id = 'end'; o = { ...o, end: s.end }; } const im = await Promise.all(s.ps.map(big ? bigImg : img)); Cards.draw(cv, id, im, opt(s, o), scale); }
 
 /* ---- 목록 ---- */
-const ORDER = ['cover', 'say', 'poster', 'soft', 'frame', 'dark', 'joke', 'side', 'slash', 'strips', 'item', 'scrap', 'memo', 'news', 'trio', 'face', 'inset', 'topset', 'bands', 'cal', 'bar', 'quote', 'duo', 'noti', 'page', 'mark', 'two', 'list', 'title', 'post', 'stagger', 'pair', 'four', 'talk', 'paper', 'black'];
+const ORDER = ['cover', 'say', 'wide', 'poster', 'soft', 'frame', 'dark', 'joke', 'side', 'slash', 'strips', 'item', 'scrap', 'memo', 'news', 'trio', 'face', 'inset', 'topset', 'bands', 'cal', 'bar', 'quote', 'duo', 'noti', 'page', 'mark', 'two', 'list', 'title', 'post', 'stagger', 'pair', 'four', 'talk', 'paper', 'black'];
 let cat = '';
 $('grid').innerHTML = ORDER.map(id => `<button data-t="${id}"><canvas></canvas><span></span></button>`).join('');
 let sets = {}, faceKey = '';
@@ -213,7 +219,7 @@ function refresh() {
   for (const id of ORDER) {
     const s = sets[id] = slides(id, text || T[id].sample), b = $('grid').querySelector(`[data-t=${id}]`);
     s.forEach(x => x.ps.forEach(p => usedAll.set(p.id, .9)));   // 카드끼리 같은 그림이 겹치지 않게
-    b.style.order = id === top ? -1 : 0; b.hidden = (cat && T[id].cat !== cat) || !!text && (id === 'cal' ? !/\d{1,2}\s*월/.test(lines[0]) || !/^[\d~\-,일\s]+:/m.test(text) : id === 'duo' ? para || lines.length !== 2 : ['bar', 'say', 'inset', 'strips', 'news', 'topset', 'trio', 'bands', 'side', 'slash', 'scrap'].includes(id) ? !para && lines.length > 4 : id === 'item' ? !para : id === 'stagger' ? !para && text.length > 26 : id === 'poster' ? [...lines[0]].length > 12 : id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
+    b.style.order = id === top ? -1 : 0; b.hidden = (cat && T[id].cat !== cat) || !!text && (id === 'cal' ? !/\d{1,2}\s*월/.test(lines[0]) || !/^[\d~\-,일\s]+:/m.test(text) : id === 'duo' ? para || lines.length !== 2 : ['bar', 'say', 'inset', 'strips', 'news', 'topset', 'trio', 'bands', 'side', 'slash', 'scrap'].includes(id) ? !para && lines.length > 4 : ['item', 'wide'].includes(id) ? !para : id === 'stagger' ? !para && text.length > 26 : id === 'poster' ? [...lines[0]].length > 12 : id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
     s.style = {}; b.classList.remove('rec');
   }
   recommend(text, top); splitBtn();
@@ -257,20 +263,20 @@ $('grid').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 function open(i = 0) {
   const t = T[cur.id]; $('name').value = load('name', '');
   $('picBox').hidden = !t.n; $('credBox').hidden = !t.n; document.querySelectorAll('.picOnly').forEach(r => r.hidden = !t.n);
-  $('rowPos').hidden = !['soft', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'mark', 'post', 'cover', 'joke', 'poster', 'say', 'bar', 'duo', 'strips', 'bands', 'side', 'slash', 'item', 'news'].includes(cur.id);
+  $('rowPos').hidden = !['soft', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'mark', 'post', 'cover', 'joke', 'poster', 'say', 'bar', 'duo', 'strips', 'bands', 'side', 'slash', 'item', 'news', 'wide'].includes(cur.id);
   $('rowBg').hidden = t.n !== 1 && !Cards.BACK.includes(cur.id); $('bg').firstChild.hidden = false;
   $('rowFace').hidden = cur.id === 'noti'; $('rowColor').hidden = $('rowDeco').hidden = ['noti', 'face', 'post'].includes(cur.id);
   $('how').textContent = !t.n ? '글을 끌어서 옮겨요' : Cards.MOVE.includes(cur.id) ? '글과 사진을 끌어서 옮기고, 두 손가락으로 사진을 키워요' : '사진을 끌어서 옮기고, 두 손가락으로 키워요';
   $('strip').hidden = cur.list.length < 2;
   if (!$('dlg').open) { $('dlg').showModal(); $('dlg').scrollTop = 0; } pickSlide(i);
 }
-function pickSlide(i) { at = i; slot = 0; $('edit').value = S().text; faces(); lays(); pics(); render(true); }
+function pickSlide(i) { at = i; slot = 0; $('edit').value = S().text; askBox(); faces(); lays(); pics(); render(true); }
 function render(all) {
   ready = null; const t = T[cur.id];
   paint($('big'), cur.id, S(), style, .7);
   $('save').textContent = cur.list.length > 1 ? `${cur.list.length}장 모두 저장` : '저장';
   const on = (box, v) => $(box).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
-  on('pos', style.pos || S().pos || (['title', 'soft', 'mark', 'cover', 'joke', 'say', 'bar', 'duo', 'strips', 'bands', 'side', 'slash', 'item', 'news'].includes(cur.id) ? 'bot' : cur.id === 'poster' ? 'top' : 'mid')); on('bg', style.bg || t.bg || 'full'); on('deco', style.deco || t.deco || 'none'); on('size', style.size || 'm'); on('face', style.face); on('color', style.color); { const d = opt(S(), style); on('tone', d.tone ?? t.tone ?? (t.gray ? 'gray' : 'none')); $('dim').value = (d.dim ?? t.dim ?? 0) * 100; }
+  on('pos', style.pos || S().pos || (['title', 'soft', 'mark', 'cover', 'joke', 'say', 'bar', 'duo', 'strips', 'bands', 'side', 'slash', 'item', 'news', 'wide'].includes(cur.id) ? 'bot' : cur.id === 'poster' ? 'top' : 'mid')); on('bg', style.bg || t.bg || 'full'); on('deco', style.deco || t.deco || 'none'); on('size', style.size || 'm'); on('face', style.face); on('color', style.color); { const d = opt(S(), style); on('tone', d.tone ?? t.tone ?? (t.gray ? 'gray' : 'none')); $('dim').value = (d.dim ?? t.dim ?? 0) * 100; }
   if (cur.list.length > 1) {
     if (all) $('strip').innerHTML = cur.list.map((_, i) => `<button data-i="${i}" aria-label="${i + 1}번째 장" aria-pressed="${i === at}"><canvas></canvas></button>`).join('');
     $('strip').querySelectorAll('canvas').forEach((c, i) => paint(c, cur.id, cur.list[i], style, .12));
@@ -287,26 +293,39 @@ function pics() {
 }
 $('strip').onclick = e => { const b = e.target.closest('button'); if (b) pickSlide(+b.dataset.i); };
 $('slot').onclick = e => { if (e.target.dataset.i) { slot = +e.target.dataset.i; pics(); } };
-$('pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add) return $('file').click(); if (S().v) delete S().v[slot]; S().ps[slot] = [...mine, ...PHOTOS].find(p => p.id === b.dataset.p); S().pos = autoPos(cur.id, S().ps); $('pics').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
-$('edit').oninput = () => { S().text = $('edit').value; render(); clearTimeout(faces.t); faces.t = setTimeout(faces, 600); };
+$('pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add) return $('file').click(); if (S().v) delete S().v[slot]; S().ps[slot] = [...mine, ...PHOTOS].find(p => p.id === b.dataset.p); S().pos = autoPos(cur.id, S().ps); twin(cur.id, cur.list, at); $('pics').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+$('edit').oninput = () => { S().text = $('edit').value; render(); clearTimeout(faces.t); faces.t = setTimeout(() => { faces(); askBox(); }, 600); };
 for (const k of ['pos', 'size', 'tone', 'face', 'color', 'deco']) $(k).onclick = e => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { if (k === 'pos') cur.list.forEach(s => { s.dx = s.dy = 0; }); style[k] = v; render(); if (k === 'face') later(0); } };
+// 부탁 한마디: 저장이나 댓글을 부탁한 게시물이 실제로 더 받았다(메트리쿨 2026, 2,440만 개. 좋아요 부탁은 오히려 줄어서 뺐다). 해시태그도 조회가 낮아 넣지 않는다
+const plain = s => s.text.replace(/\*/g, '').trim(), bodyOf = () => cur.list.filter(s => !s.end).map(plain).filter(Boolean);
+const isList = t => /\d\s*(가지|개|곳|단계|명)|방법|정리|총정리|습관|순서|준비물|체크/.test(t), goodAsk = () => { const t = bodyOf().join('\n'); return isList(t) ? 'save' : Match.read(t).some(f => ['funny', 'love', 'friend'].includes(f.id)) ? 'send' : 'talk'; };
+const askLine = k => k === 'save' ? '필요할 때 꺼내 보게\n저장해 두세요' : k === 'send' ? '이 글을 보고 떠오른 사람에게\n보내 주세요' : isList(bodyOf().join('\n')) ? '이 중에 하나만 고른다면?\n댓글로 알려 주세요' : '비슷한 날이 있었나요?\n댓글로 들려주세요';
+function caption() { const b = bodyOf(); $('cap').value = [b[0], b.slice(1).join('\n\n'), cur.ask ? (cur.list.find(s => s.end) ? plain(cur.list.find(s => s.end)) : askLine(cur.ask)).replace(/\n/g, ' ') : ''].filter(Boolean).join('\n\n'); }
+function askBox() { $('ask').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (cur.ask || ''))); $('askSay').textContent = `이 글에는 '${{ save: '저장', talk: '댓글', send: '공유' }[goodAsk()]}'이 어울려요${cur.list.filter(s => !s.end).length > 1 ? '. 고르면 끝 장이 붙어요' : ''}`.replace("댓글'이", "댓글'이").replace("공유'이", "공유'가"); if (!cur.capMine) caption(); }
+$('ask').onclick = e => {
+  const v = e.target.closest('[data-v]')?.dataset.v; if (v === undefined) return; const y = $('dlg').scrollTop, base = cur.list.filter(s => !s.end), n = base.length; cur.ask = v; cur.capMine = false;
+  cur.list = v && n > 1 ? [...base, { id: 'end', end: v, i: n, text: askLine(v), ps: base[0].ps.slice(0, 1) }] : base; cur.list.forEach(s => { s.total = cur.list.length; }); open(Math.min(at, cur.list.length - 1)); $('dlg').scrollTop = y;
+};
+$('cap').oninput = () => { cur.capMine = true; };
+$('capCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cap').value); toast('본문을 복사했어요'); } catch (e) { $('cap').select(); toast('글을 길게 눌러 복사하세요'); } };
 /* ---- 손으로 꾸미기: 글 위에서 끌면 글이, 사진 위에서 끌면 사진이 움직인다. 두 손가락(PC는 휠)은 사진 크기 ---- */
 const pts = new Map(); let grab = null, busy = false;
 const xy = e => { const r = $('big').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * Cards.W, (e.clientY - r.top) / r.height * Cards.H]; };
 const soon = () => { if (busy) return; busy = true; ready = null; requestAnimationFrame(async () => { await paint($('big'), cur.id, S(), style, .7).catch(() => {}); busy = false; }); };
+const tid = s => s.end ? 'end' : cur.id;
 async function movePic(i, dx, dy, zoom) {
   const s = S(), p = s.ps[i]; if (!p) return; const im = await img(p); if (!im) return;
-  const [, , w, h] = Cards.cells(cur.id, s.text, s.i)[i], bg = style.bg || T[cur.id].bg, [vx, vy, vz, pin] = view(s, i), z0 = bg && !pin ? 1 : vz, z = Math.min(4, Math.max(bg ? .5 : 1, z0 * zoom)), k = Math[bg ? 'min' : 'max'](w / im.naturalWidth, h / im.naturalHeight) * z, x = bg && !pin && im.naturalWidth * k < w ? 50 : vx, y = bg && !pin && im.naturalHeight * k < h ? 50 : vy;
+  const [, , w, h] = Cards.cells(tid(s), s.text, s.i)[i], bg = style.bg || T[cur.id].bg, [vx, vy, vz, pin] = view(s, i), z0 = bg && !pin ? 1 : vz, z = Math.min(4, Math.max(bg ? .5 : 1, z0 * zoom)), k = Math[bg ? 'min' : 'max'](w / im.naturalWidth, h / im.naturalHeight) * z, x = bg && !pin && im.naturalWidth * k < w ? 50 : vx, y = bg && !pin && im.naturalHeight * k < h ? 50 : vy;
   const fit = (v, d, cell, size) => { const half = cell / 2 / (size * k) * 100, lo = Math.min(half, 100 - half), hi = Math.max(half, 100 - half); return Math.min(hi, Math.max(lo, Math.min(hi, Math.max(lo, v)) - d / (size * k) * 100)); };
-  (s.v ||= {})[i] = [fit(x, dx, w, im.naturalWidth), fit(y, dy, h, im.naturalHeight), z]; soon();
+  (s.v ||= {})[i] = [fit(x, dx, w, im.naturalWidth), fit(y, dy, h, im.naturalHeight), z]; twin(cur.id, cur.list, at); soon();
 }
-const cellAt = ([x, y]) => Cards.cells(cur.id, S().text, S().i).findLastIndex(([a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
+const cellAt = ([x, y]) => Cards.cells(tid(S()), S().text, S().i).findLastIndex(([a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
 const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 let edge = [500, 850];
 $('big').onpointerdown = async e => {
   $('big').setPointerCapture(e.pointerId); const at = xy(e); pts.set(e.pointerId, at);
   if (pts.size === 2) { grab = { pic: Math.max(0, cellAt(at)), d: gap() }; return; }
-  const s = S(), can = Cards.MOVE.includes(cur.id), i = cellAt(at); edge = Cards.boxOf(cur.id, s.text, { ...style, i: s.i, total: s.total, pos: style.pos || s.pos }) || edge;
+  const s = S(), can = Cards.MOVE.includes(tid(s)), i = cellAt(at); edge = Cards.boxOf(tid(s), s.text, { ...style, end: s.end, i: s.i, total: s.total, pos: style.pos || s.pos }) || edge;
   const onText = can && at[1] > edge[0] + (s.dy || 0) - 50 && at[1] < edge[1] + (s.dy || 0) + 50;
   grab = onText || (can && i < 0) ? { text: true } : i >= 0 ? { pic: i } : null;
 };
@@ -323,12 +342,13 @@ $('name').oninput = () => { keep('name', $('name').value.trim()); render(); };
 // 사진 뒤: 한 장짜리 틀은 '바탕 + 사진 + 글' 틀로 옮겨서 글이 사진을 가리지 않게 하고, 여러 장짜리는 칸 안에서 채운다
 $('bg').onclick = e => {
   const v = e.target.closest('[data-v]')?.dataset.v; if (!v) return; const i = at, y = $('dlg').scrollTop, go = v === 'full' ? (cur.id === 'frame' ? cur.from || 'say' : cur.id) : Cards.BACK.includes(cur.id) ? cur.id : 'frame';
-  if (go !== cur.id) { if (go === 'frame') cur.from = cur.id; cur.list = cur.list.map(s => relay(s, go)); cur.id = go; delete style.dim; delete style.pos; } else cur.list.forEach(s => { s.v = null; });
+  if (go !== cur.id) { if (go === 'frame') cur.from = cur.id; cur.list = twin(go, cur.list.map(s => relay(s, go))); cur.id = go; delete style.dim; delete style.pos; } else cur.list.forEach(s => { s.v = null; });
   if (v === 'full') delete style.bg; else style.bg = v; delete style.color; open(i); $('dlg').scrollTop = y;
 };
 // 사진 배치: 글과 사진은 그대로 두고 놓는 방법만 바꾼다. 모자란 칸은 어울리는 그림으로 채운다
-const LAYOUTS = ['say', 'frame', 'inset', 'topset', 'side', 'stagger', 'pair', 'two', 'slash', 'trio', 'bands', 'strips', 'scrap', 'four'];
+const LAYOUTS = ['say', 'wide', 'frame', 'inset', 'topset', 'side', 'stagger', 'pair', 'two', 'slash', 'trio', 'bands', 'strips', 'scrap', 'four'];
 function relay(s, id) {
+  if (s.end) return s;
   const bag = [...s.ps, ...(s.bag || []).filter(p => !s.ps.includes(p))]; let ps = bag.slice(0, T[id].n); const ban = new Set(ps.map(p => p.id));
   if (ps.length < T[id].n) ps.push(...[...own.filter(p => !ban.has(p.id)), ...choose(id, s.text, T[id].n, ban)].slice(0, T[id].n - ps.length));
   ps = settle(id, ps, s.text, s.i);
@@ -337,11 +357,11 @@ function relay(s, id) {
 function lays() {
   $('layBox').hidden = !T[cur.id].n; if (!T[cur.id].n) return;
   // 추천 순서는 창을 열 때 한 번만 정한다 (누를 때마다 자리가 바뀌면 헷갈린다)
-  if (!cur.lays) { const my = [...S().ps.filter(p => p.mine), ...own.filter(p => !S().ps.includes(p))], v = Object.fromEntries(LAYOUTS.map(id => [id, Match.layout(id, T[id].n, Cards.cells(id, S().text, 0), S().text, my)])); cur.lays = LAYOUTS.filter(id => id !== 'two' || Cards.halves(S().text)[1]).sort((a, b) => v[b] - v[a]); }
+  if (!cur.lays) { const my = [...S().ps.filter(p => p.mine), ...own.filter(p => !S().ps.includes(p))], v = Object.fromEntries(LAYOUTS.map(id => [id, Match.layout(id, T[id].n, Cards.cells(id, S().text, 0), S().text, my)])); cur.lays = LAYOUTS.filter(id => id !== 'wide' || cur.list.length > 1).filter(id => id !== 'two' || Cards.halves(S().text)[1]).sort((a, b) => v[b] - v[a]); }
   $('lay').innerHTML = cur.lays.map((id, i) => `<button class="${i < 2 ? 'rec' : ''}" data-l="${id}" aria-label="${T[id].name}" aria-pressed="${id === cur.id}"><canvas></canvas></button>`).join('');
   $('lay').querySelectorAll('button').forEach(b => paint(b.firstChild, b.dataset.l, b.dataset.l === cur.id ? S() : relay(S(), b.dataset.l), { bg: Cards.BACK.includes(b.dataset.l) ? style.bg : '' }, .15).catch(() => {}));
 }
-$('lay').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.l === cur.id) return; const i = at, y = $('dlg').scrollTop, x = $('lay').scrollLeft; cur.list = cur.list.map(s => relay(s, b.dataset.l)); cur.id = b.dataset.l; delete style.dim; delete style.tone; open(i); $('dlg').scrollTop = y; $('lay').scrollLeft = x; };
+$('lay').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.l === cur.id) return; const i = at, y = $('dlg').scrollTop, x = $('lay').scrollLeft; cur.list = twin(b.dataset.l, cur.list.map(s => relay(s, b.dataset.l))); cur.id = b.dataset.l; delete style.dim; delete style.tone; open(i); $('dlg').scrollTop = y; $('lay').scrollLeft = x; };
 // 글씨체 목록은 내 글의 첫 줄을 그 글씨체로 보여준다. 글꼴 파일은 고치기 창을 처음 열 때 받는다
 const FACE_CSS = 'https://fonts.googleapis.com/css2?family=Song+Myung&family=Hahmlet:wght@600&family=Do+Hyeon&family=Jua&family=Bagel+Fat+One&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Nanum+Brush+Script&family=Gaegu:wght@700&family=Gugi&family=Black+And+White+Picture&display=swap';
 function faces() {
@@ -390,7 +410,7 @@ $('file').onchange = async () => {
   if (fs.length > 5) toast(fs.length + '장을 넣는 중이에요');
   for (const f of fs) try { got.push(await addMine(f)); } catch (e) { bad++; }
   if (bad) toast('열 수 없는 사진 ' + bad + '장은 뺐어요'); if (!got.length) return;
-  if ($('dlg').open) { const s = S(); got.slice(0, s.ps.length - slot).forEach((p, k) => { if (s.v) delete s.v[slot + k]; s.ps[slot + k] = p; }); s.pos = autoPos(cur.id, s.ps); pics(); render(); }
+  if ($('dlg').open) { const s = S(); got.slice(0, s.ps.length - slot).forEach((p, k) => { if (s.v) delete s.v[slot + k]; s.ps[slot + k] = p; }); s.pos = autoPos(cur.id, s.ps); twin(cur.id, cur.list, at); pics(); render(); }
   else { if (got.length <= 4) own.push(...got); else { own = []; setKind('mine'); toast(got.length + '장을 넣었어요. 글에 맞춰 골라 쓸게요'); } ownRow(); refresh(); }
 };
 /* 첫 화면의 보관함: 누른 순서대로 번호가 붙고 모든 틀에 먼저 들어간다. 고르지 않으면 보관만 해 둔다 */
