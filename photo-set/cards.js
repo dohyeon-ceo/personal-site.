@@ -89,7 +89,7 @@
       if (back === 'blur' || back === 'color') wash(g, im, x, y, w, h);
       g.drawImage(im, X, Y, dw, dh); g.restore(); shown = [Math.max(x, X), Math.max(y, Y), Math.min(x + w, X + dw), Math.min(y + h, Y + dh)];
       // ctx.filter는 사파리에서 안 되므로 색 섞기로 흑백을 만든다
-      if (o.tone === 'film' || o.tone === 'flash') tone(g, x, y, w, h, o.tone);
+      if (['film', 'flash', 'dream', 'vhs'].includes(o.tone)) tone(g, x, y, w, h, o.tone);
       if (o.tone === 'gray') { g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(x, y, w, h); g.restore(); }
     }
     if (o.dim) { g.fillStyle = `rgba(0,0,0,${o.dim})`; g.fillRect(x, y, w, h); }
@@ -101,6 +101,17 @@
     const fill = (op, a, st) => { g.globalCompositeOperation = op; g.globalAlpha = a; g.fillStyle = st; g.fillRect(x, y, w, h); };
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
     if (kind === 'film') { fill('saturation', .25, '#808080'); fill('soft-light', .5, '#ffae5e'); fill('lighten', 1, '#262026'); fill('multiply', .35, '#ffe9c9'); }
+    else if (kind === 'dream' || kind === 'vhs') {
+      // 몽환: 번진 빛을 겹친다 · 비디오: 빨강과 청록을 어긋나게 겹치고 가로줄을 긋는다
+      const m = g.getTransform(), a = m.a, sx = Math.max(0, x * a + m.e), sy = Math.max(0, y * a + m.f), sw = Math.min(g.canvas.width - sx, w * a), sh = Math.min(g.canvas.height - sy, h * a), t = document.createElement('canvas'), p = t.getContext('2d'), n = kind === 'dream' ? 40 / Math.max(sw, sh) : 1;
+      if (sw > 1 && sh > 1) {
+        const grab = tint => { t.width = Math.max(2, sw * n); t.height = Math.max(2, sh * n); p.imageSmoothingQuality = 'high'; if (n < 1) p.drawImage(clean, 0, 0, t.width, t.height); else p.drawImage(clean, 0, 0); if (tint) { p.globalCompositeOperation = 'multiply'; p.fillStyle = tint; p.fillRect(0, 0, t.width, t.height); p.globalCompositeOperation = 'source-over'; } return t; };
+        const clean = document.createElement('canvas'); clean.width = sw; clean.height = sh; clean.getContext('2d').drawImage(g.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+        const put = (dx, al, op) => { g.globalCompositeOperation = op; g.globalAlpha = al; g.drawImage(t, x + dx, y, w, h); };
+        if (kind === 'dream') { grab(); put(0, .5, 'screen'); fill('soft-light', .45, '#ffc4d8'); fill('lighten', 1, '#2b2536'); }
+        else { grab('#ff2a2a'); put(9, .75, 'lighten'); grab('#22d8ff'); put(-9, .75, 'lighten'); fill('overlay', .22, '#b14dff'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = .16; g.fillStyle = '#000'; for (let q = y; q < y + h; q += 7) g.fillRect(x, q, w, 3); }
+      }
+    }
     else { const v = g.createRadialGradient(x + w / 2, y + h * .42, 0, x + w / 2, y + h * .45, Math.hypot(w, h) * .56); v.addColorStop(0, '#fff'); v.addColorStop(.45, '#9a9a9a'); v.addColorStop(1, '#111'); fill('soft-light', .85, v); fill('overlay', .12, '#5f86ff'); }
     g.globalCompositeOperation = 'overlay'; g.globalAlpha = kind === 'film' ? .32 : .16; for (let a = x; a < x + w; a += 512) for (let b = y; b < y + h; b += 512) g.drawImage(grainTile, a, b, 512, 512);
     g.restore();
@@ -175,7 +186,7 @@
   const label = t => { const m = /^([^:\n]{1,12}):\s*([\s\S]+)$/.exec(t); return m ? [m[1], m[2]] : ['', t]; };
 
   // 사진 칸 자리 [x, y, 너비, 높이]. 화면 밖으로 이어지는 쪽은 여백 없이 붙인다
-  const STRIPS = [0, 1, 2, 3].map(i => [i * 271.75, 0, 264.75, H]), STAG = [[138, 24, 942, 648], [0, 700, 1028, 602]], SIDE = [[0, 0, 536, H], [544, 0, 536, H]], FRAME = [0, 150, W, 790], TOPIN = [64, 850, 316, 396], TRIO = [[0, 0, W, 792], [0, 800, 536, 550], [544, 800, 536, 550]], BANDS = [0, 1, 2].map(i => [0, i * 452, W, 446]);
+  const STRIPS = [0, 1, 2, 3].map(i => [i * 271.75, 0, 264.75, H]), STAG = [[138, 24, 942, 648], [0, 700, 1028, 602]], SCRAP = [[80, 100, 500, 580], [560, 300, 430, 500], [110, 770, 400, 440]], SIDE = [[0, 0, 536, H], [544, 0, 536, H]], FRAME = [0, 150, W, 790], TOPIN = [64, 850, 316, 396], TRIO = [[0, 0, W, 792], [0, 800, 536, 550], [544, 800, 536, 550]], BANDS = [0, 1, 2].map(i => [0, i * 452, W, 446]);
   // 비스듬히 나눈 세 칸. 제목은 글자 폭을 살짝 좁혀 단단하게 붙인다
   const SLASH = [[0, 0, 445, H], [275, 0, 530, H], [635, 0, 445, H]];
   function slanted(g, im, o) {
@@ -213,6 +224,14 @@
       draw(g, im, o) { base(g); pic(g, im[0], ...STAG[0], o.p(0)); pic(g, im[1], ...STAG[1], o.p(1)); g.save(); g.translate(76, 34); g.rotate(Math.PI / 2); write(g, o.text.trim().replace(/\n+/g, ' '), { x: 0, y: 0, w: 640, h: 90, size: 46 * o.k, weight: 500, align: 'left', lh: 1.1, color: tx.color || (back && !light() ? '#fff' : '#111'), fix: true }); g.restore(); if (o.name) { g.font = `500 26px ${SANS}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#555'; g.fillText(o.name, 60, H - 24); } } },
     topset: { name: '위 제목 + 작은 사진', n: 2, dim: .12, cat: 'cover', sample: '돈 안 들이고 만나는\n옛날 사람들의 표정',
       draw(g, im, o) { pic(g, im[0], 0, 0, W, H, o.p(0)); const s = g.createLinearGradient(0, 0, 0, 560); s.addColorStop(0, 'rgba(0,0,0,.6)'); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(0, 0, W, 560); write(g, o.name || '', { x: 66, y: 112, w: 700, h: 60, size: 38, weight: 900, align: 'left', glow: true }); write(g, o.text.trim(), { x: 64, y: 160, at: 'top', w: 960, h: 420, size: 96 * o.k, weight: 900, align: 'left', lh: 1.35, glow: true }); framed(g, im[1], TOPIN, o.p(1), 5); } },
+    scrap: { name: '스크랩북', n: 3, dim: 0, light: true, cat: 'list', sample: '오늘 하루도\n잘 붙여 뒀다',
+      draw(g, im, o) { paper(g); const tilt = [-.035, .045, -.02], seat = [[330, 96, 170, 44, -.05], [800, 296, 150, 42, .12], [300, 760, 150, 42, -.09]];
+        [0, 2, 1].forEach(i => { const [x, y, w, h] = SCRAP[i]; g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(tilt[i]); g.translate(-x - w / 2, -y - h / 2); framed(g, im[i], SCRAP[i], o.p(i), 16); g.restore(); });
+        for (const [x, y, w, h, a] of seat) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(233,214,160,.82)'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(-w / 2, -h / 2, w, 6); g.restore(); }
+        const F = FACES.gaegu; write(g, o.text.trim(), { x: 790, y: 1060, w: 420, h: 300, size: 72 * o.k, face: F[1], weight: F[2], lh: 1.22, color: tx.color || '#2a2622' }); if (o.name) sign(g, o, H - 50, 'rgba(60,50,40,.65)'); } },
+    memo: { name: '휴대폰 메모', n: 0, cat: 'line', sample: '올해 배운 것\n- 미루면 두 배로 돌아온다\n- 잠은 진짜 보약이다\n- 먼저 연락하면 손해 안 본다\n- 계획은 작을수록 지켜진다',
+      draw(g, im, o) { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, W, H); const d = new Date(), l = o.text.trim().split('\n'), a = l.shift() || ''; g.fillStyle = '#e0a100'; g.font = `500 40px ${SANS}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('‹ 메모', 60, 96); g.textAlign = 'right'; g.fillText('완료', 1020, 96); g.textAlign = 'center'; g.fillStyle = '#a3a19a'; g.font = `400 28px ${SANS}`; g.fillText(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`, W / 2, 190);
+        const r = write(g, a, { x: 70, y: 250, at: 'top', w: 940, h: 260, size: 74 * o.k, weight: 900, align: 'left', lh: 1.25, color: tx.color || '#1b1a18' }), k = tx.color; write(g, l.join('\n'), { x: 70, y: r.bottom + 34, at: 'top', w: 940, h: H - 110 - r.bottom - 34, size: 48 * o.k, weight: 400, align: 'left', lh: 1.55, color: k || '#2c2a27' }); if (o.name) sign(g, o, H - 50, '#a3a19a'); } },
     side: { name: '좌우 두 장', n: 2, dim: .02, cat: 'cover', sample: '계획 세우는 나와\n지키는 날의 나',
       draw(g, im, o) { base(g); SIDE.forEach((r, i) => pic(g, im[i], ...r, o.p(i))); shade(g, 560, H, .86); const r = write(g, o.text.trim(), { x: 96, y: { top: 330, mid: 760, bot: 1160 }[o.pos || 'bot'], at: 'bot', w: 900, h: 400, size: 82 * o.k, weight: 700, align: 'left', lh: 1.16, glow: true });
         if (o.name) { const y = r.top - 34, up = tx.dy || 0, l = tx.dx || 0; g.fillStyle = '#58d5dc'; g.beginPath(); g.arc(109 + l, y + up, 11, 0, 7); g.fill(); g.font = `700 32px ${SANS}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = light() ? '#111' : '#fff'; g.fillText(o.name, 130 + l, y + up); } } },
@@ -292,10 +311,10 @@
     T[id].draw(g, images, { ...o, k: SIZE[o.size || 'm'], p: i => ({ fx: (o.focus && o.focus[i] || [])[0], fy: (o.focus && o.focus[i] || [])[1], z: back && !(o.focus && o.focus[i] || [])[3] ? 1 : (o.focus && o.focus[i] || [])[2], pin: (o.focus && o.focus[i] || [])[3], dim: back ? 0 : id === 'cover' && o.i > 0 ? 0 : dim, tone }) });
   }
   const BACK = ['frame', 'side', 'strips', 'trio', 'bands', 'stagger'];
-  const MOVE = ['slash', 'item', 'frame', 'side', 'strips', 'trio', 'bands', 'news', 'topset', 'soft', 'cover', 'joke', 'poster', 'say', 'bar', 'duo', 'inset', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'four', 'mark', 'post'];
+  const MOVE = ['memo', 'scrap', 'slash', 'item', 'frame', 'side', 'strips', 'trio', 'bands', 'news', 'topset', 'soft', 'cover', 'joke', 'poster', 'say', 'bar', 'duo', 'inset', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'four', 'mark', 'post'];
   // 그림 칸의 자리 (끌기·확대 계산용)
   const PAIR = [[40, 330, 490, 650], [550, 330, 490, 650]];
-  const cells = (id, text, i) => id === 'slash' || (id === 'item' && !i) ? SLASH : id === 'item' ? [[0, 0, W, H]] : id === 'frame' ? [FRAME] : id === 'side' ? SIDE : id === 'strips' ? STRIPS : id === 'trio' ? TRIO : id === 'bands' ? BANDS : id === 'stagger' ? STAG : id === 'topset' ? [[0, 0, W, H], TOPIN] : id === 'inset' ? [[0, 0, W, H], [70, 400, 350, 440]] : id === 'pair' ? [[130, 120, 570, 600], [470, 530, 480, 560]] : id === 'page' || (id === 'cover' && i > 0) ? PAIR : id === 'four' ? [0, 1, 2, 3].map(i => [(i % 2) * 541, (i >> 1) * 676, 539, 674]) : id === 'two' ? [[0, 0, W, 673], [0, 677, W, 673]] : id === 'face' && halves(text)[1] ? [[0, 330, W, 690]] : T[id].n ? [[0, 0, W, H]] : [];
+  const cells = (id, text, i) => id === 'scrap' ? SCRAP : id === 'slash' || (id === 'item' && !i) ? SLASH : id === 'item' ? [[0, 0, W, H]] : id === 'frame' ? [FRAME] : id === 'side' ? SIDE : id === 'strips' ? STRIPS : id === 'trio' ? TRIO : id === 'bands' ? BANDS : id === 'stagger' ? STAG : id === 'topset' ? [[0, 0, W, H], TOPIN] : id === 'inset' ? [[0, 0, W, H], [70, 400, 350, 440]] : id === 'pair' ? [[130, 120, 570, 600], [470, 530, 480, 560]] : id === 'page' || (id === 'cover' && i > 0) ? PAIR : id === 'four' ? [0, 1, 2, 3].map(i => [(i % 2) * 541, (i >> 1) * 676, 539, 674]) : id === 'two' ? [[0, 0, W, 673], [0, 677, W, 673]] : id === 'face' && halves(text)[1] ? [[0, 330, W, 690]] : T[id].n ? [[0, 0, W, H]] : [];
   const probe = document.createElement('canvas');
   const boxOf = (id, text, o) => { draw(probe, id, [], { ...o, text, dx: 0, dy: 0 }, .02); return box; };
   window.Cards = { BACK, FACES, MOVE, cells, boxOf, T, draw, FONTS, byline, halves, W, H };

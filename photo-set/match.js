@@ -65,6 +65,7 @@
     fall: ['무너짐', '무너|실패|좌절|추락|포기|바닥|끝났|망했|잃고|잃었|넘어지|넘어져', { alone: .5, fight: .3 }],
     talk: ['대화', '대화|물었|말했|대답|조언|충고|친구가|형이|선배|후배', { friends: .5, drink: .3 }],
     money: ['돈', '돈|부자|월급|투자|주식|통장|가난|재테크|대출|도박|카드값', { hero: .2 }],
+    fashion: ['패션', '패션|옷|코디|자켓|재킷|코트|청바지|니트|신발|운동화|스니커즈|모자|가방|오오티디|OOTD|핏이|데일리룩', { city: .3 }],
     minimal: ['여백', '심플|미니멀|여백|공지|안내|이벤트|단순', { sky: .2 }],
   };
   const MOODS = {
@@ -164,6 +165,14 @@
       return { p, v };
     }).sort((a, b) => b.v - a.v).slice(0, n).map(x => x.p);
   }
+  // ---- 그림 갈래: 많이 쓰이는 사진·짤 서비스가 나누는 방식(주제 + 반응·표정 + 느낌)을 우리 꼬리표로 옮긴 것 ----
+  const has = (...k) => p => p.t.some(x => k.includes(x)), real = f => p => p.k !== 'comic' && p.k !== 'art' && f(p);
+  const KINDS = [
+    ['', '골고루', () => true], ['photo', '요즘', p => p.k === 'photo'], ['face', '표정', p => p.face], ['fun', '웃긴', p => p.fun], ['alone', '혼자', real(has('alone'))], ['dark', '어두운', p => p.c[0] < .27],
+    ['move', '운동·도전', real(has('gym', 'run', 'fight'))], ['us', '친구·사랑', real(has('friends', 'love', 'party', 'family'))], ['animal', '동물', has('cat', 'dog', 'animal')], ['city', '도시', real(has('city', 'citynight', 'train'))], ['trip', '여행·자연', real(has('travel', 'sea', 'mountain', 'sky', 'forest', 'sunrise'))],
+    ['fashion', '패션', p => p.t.includes('fashion')], ['work', '일·돈', real(has('work', 'money', 'study'))], ['daily', '일상', real(has('bed', 'home', 'cafe', 'cook', 'window', 'write', 'book'))], ['bg', '배경', p => p.k === 'bg'],
+    ['food', '음식', real(has('food', 'dessert', 'cafe', 'drink', 'cook'))], ['space', '우주', has('star')], ['old', '고전', p => p.k === 'old' || p.k === 'film'], ['art', '명화', p => p.k === 'art'], ['comic', '옛 만화', p => p.k === 'comic'],
+  ];
   // ---- 추천: 글의 느낌 → 글씨체와 틀, 사진 수·모양 → 배치 ----
   const TONE = {
     soft: ['sad', 'empty', 'calm', 'dreamy', 'romantic', 'love', 'alone', 'night', 'rain', 'snow'], fun: ['funny', 'shock', 'angry', 'smug', 'happy', 'party', 'hush'],
@@ -175,7 +184,7 @@
   };
   const NAMES = { soft: '감성', fun: '재미', strong: '힘', think: '생각', warm: '포근함', info: '정보' };
   const FIT = {
-    slash: { fun: 1.1, info: 1.2 }, item: { info: 1.8, warm: .5 }, side: { fun: 1.3, info: 1 }, frame: { info: .8, think: .8, warm: .7, soft: .5 },
+    scrap: { warm: 1.5, soft: .8 }, memo: { think: 1, warm: .6, info: .5 }, slash: { fun: 1.1, info: 1.2 }, item: { info: 1.8, warm: .5 }, side: { fun: 1.3, info: 1 }, frame: { info: .8, think: .8, warm: .7, soft: .5 },
     soft: { soft: 2, warm: 1.2, think: .8 }, dark: { soft: 1.3, strong: 1.3, think: 1 }, quote: { think: 1.8, strong: 1.2 }, joke: { fun: 2 }, face: { fun: 1.5 }, strips: { fun: 1.1 }, news: { fun: 1 },
     say: { fun: 1.2, warm: 1, info: .9 }, poster: { strong: 1.6, info: .6 }, bar: { info: 1.4, strong: .8 }, cover: { info: 1.5, strong: .7 }, topset: { info: 1.3, think: .8, warm: .6 }, inset: { fun: 1.3 }, trio: { info: .7, warm: .8 }, bands: { warm: .5, fun: .5 },
     stagger: { soft: .9, warm: .9 }, pair: { warm: 1.1, info: .4 }, four: { warm: .5, info: .5 }, noti: { strong: .8, warm: .5 }, title: { strong: 1.1, info: .5 }, mark: { think: .8, info: .7 }, duo: { info: .9, fun: .5 }, list: { info: .5 }, post: { think: .6 }, two: { fun: .5 }, page: { info: .5 },
@@ -208,5 +217,5 @@
     }
     return v;
   }
-  root.Match = { faces, arrange, layout, read, pick, others, score, NAME, isMood, scenes: Object.keys(SCENES), moods: Object.keys(MOODS) };
+  root.Match = { KINDS, faces, arrange, layout, read, pick, others, score, NAME, isMood, scenes: Object.keys(SCENES), moods: Object.keys(MOODS) };
 })(typeof window !== 'undefined' ? window : globalThis);
