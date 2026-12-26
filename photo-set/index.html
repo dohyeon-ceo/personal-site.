@@ -25,9 +25,10 @@
   textarea, input[type=text] { display: block; width: 100%; padding: 14px; font: inherit; color: inherit; background: var(--fill); border: 1px solid var(--line); border-radius: 8px; resize: none; }
   textarea:focus, input[type=text]:focus { outline: 0; border-color: var(--accent); }
   ::placeholder { color: var(--sub); opacity: 1; }
-  #text { min-height: 100px; }
+  #text { min-height: 100px; field-sizing: content; max-height: 240px; }
   .under { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; color: var(--sub); }
   .txt { min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  #own { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; } #own button { flex: 0 0 auto; height: 60px; padding: 0 18px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; } #own .ph { width: 48px; padding: 0; overflow: hidden; position: relative; border: 0; } #own img { width: 100%; height: 100%; object-fit: cover; display: block; } #own .ph::after { content: '×'; position: absolute; top: 0; right: 0; width: 18px; background: rgba(0,0,0,.7); color: #fff; font-size: 13px; line-height: 18px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 8px; margin-top: 6px; }
   .grid button { text-align: left; font-size: 13px; color: var(--sub); min-width: 0; }
   canvas { display: block; width: 100%; aspect-ratio: 4/5; background: #000; }
@@ -37,7 +38,7 @@
   .dh { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px 6px 4px; background: var(--bg); }
   .dh button { min-height: 44px; padding: 0 12px; } .go { background: var(--accent); color: var(--on); font-weight: 700; border-radius: 8px; padding: 0 18px !important; }
   button:disabled { opacity: .55; }
-  .stage { position: sticky; top: 56px; z-index: 1; background: var(--bg); padding-bottom: 8px; } .stage canvas { width: auto; height: min(50dvh, 560px); margin: 0 auto; }
+  .stage { position: sticky; top: 56px; z-index: 1; background: var(--bg); padding-bottom: 8px; } .stage > canvas { width: auto; height: min(50dvh, 560px); margin: 0 auto; }
   #big { touch-action: none; cursor: grab; } #how { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--sub); }
   .strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 16px 6px; scrollbar-width: none; } .strip button { flex: 0 0 64px; border: 2px solid transparent; } .strip button[aria-pressed=true] { border-color: var(--accent); }
   .ctl { padding: 4px 16px 40px; }
@@ -53,15 +54,16 @@
   footer { margin-top: 40px; font-size: 13px; color: var(--sub); } footer p { margin: 0 0 8px; } footer button { min-height: 44px; text-decoration: underline; }
   [hidden] { display: none !important; }
   .pc main { max-width: 1120px; padding-top: 40px; } .pc .grid { grid-template-columns: repeat(5, 1fr); gap: 22px 14px; } .pc #top { max-width: 620px; }
-  .pc dialog { max-width: 980px; height: 92dvh; margin: auto; } .pc .ed { display: grid; grid-template-columns: 460px 1fr; align-items: start; } .pc .stage canvas { height: 560px; }
+  .pc dialog { max-width: 980px; height: 92dvh; margin: auto; } .pc .ed { display: grid; grid-template-columns: 460px 1fr; align-items: start; } .pc .stage > canvas { height: 560px; }
 </style>
 </head>
 <body>
 <main>
   <div id="top">
-    <h1>한 줄 쓰면<br>게시물이 돼요</h1>
+    <h1>글을 쓰면<br>게시물이 돼요</h1>
     <textarea id="text" aria-label="게시물에 들어갈 글" placeholder="올릴 글을 여기에"></textarea>
     <div class="under"><span id="read"></span><button class="txt" id="again">그림 바꾸기</button></div>
+    <div id="own"><button id="addOwn">내 사진 넣기</button></div>
   </div>
   <div class="grid" id="grid"></div>
   <footer>
@@ -77,13 +79,15 @@
     <div class="stage"><canvas id="big"></canvas><p id="how"></p><div class="strip" id="strip"></div></div>
     <div class="ctl">
       <textarea id="edit" rows="3" aria-label="이 장의 글"></textarea>
+      <button class="txt" id="hi">고른 글자 강조</button>
       <div id="picBox"><div class="row" id="slots"><h2>그림</h2><div class="seg" id="slot"></div></div><div class="pics" id="pics"></div></div>
-      <input type="file" id="file" accept="image/*" hidden>
+      <input type="file" id="file" accept="image/*" multiple hidden>
       <div class="row" id="rowPos"><span>글 자리</span><div class="seg" id="pos"><button data-v="top">위</button><button data-v="mid">가운데</button><button data-v="bot">아래</button></div></div>
       <div class="row"><span>글 크기</span><div class="seg" id="size"><button data-v="s">작게</button><button data-v="m">보통</button><button data-v="l">크게</button></div></div>
       <div class="row" id="rowFace"><span>글씨체</span><div class="seg" id="face"><button data-v="sans">고딕</button><button data-v="serif">명조</button><button data-v="fat">굵게</button></div></div>
+      <div class="row" id="rowDeco"><span>글 바탕</span><div class="seg" id="deco"><button data-v="none">없음</button><button data-v="box">형광펜</button></div></div>
       <div class="row" id="rowColor"><span>글자색</span><div class="seg" id="color"><button data-v="#fff">흰색</button><button data-v="#ffe45c">노랑</button><button data-v="#ff4b3e">빨강</button><button data-v="#111">검정</button></div></div>
-      <div class="row picOnly"><span>사진 색</span><div class="seg" id="gray"><button data-v="1">흑백</button><button data-v="0">원래 색</button></div></div>
+      <div class="row picOnly"><span>사진 느낌</span><div class="seg" id="tone"><button data-v="none">원래</button><button data-v="gray">흑백</button><button data-v="film">필름</button><button data-v="flash">디카</button></div></div>
       <div class="row picOnly"><label for="dim">어둡게</label><input type="range" id="dim" min="0" max="85"></div>
       <h2><label for="name">내 계정 이름 (작게 들어가요)</label></h2><input type="text" id="name" maxlength="30" autocomplete="off">
       <div id="credBox"><h2>그림 출처</h2><ul class="cred" id="cred"></ul><button class="txt" id="copy">출처 복사</button></div>
@@ -111,46 +115,53 @@ const bigImg = p => p.mine ? img(p) : getImg(p.u, true).catch(() => { lowRes = t
 
 /* ---- 틀마다 어울리는 그림 종류. k: photo 사진 · art 명화 · film 무성영화 · comic 만화·판화 / f: 웃긴 것 / e: 시선 끄는 것 ---- */
 const LIKE = {
-  dark: { photo: 1.2, film: .1, f: -1.6, e: .3 }, noti: { photo: 1.1, film: .3, f: -1, e: .2 }, four: { photo: .9, f: -1.2 },
+  dark: { photo: 1.2, film: .1, f: -1.6, e: .3 }, mark: { photo: .6, film: .7, art: .3, e: .5 }, post: { photo: .6, f: -.8 }, list: { photo: .9, f: -1.2 }, cover: { photo: .9, e: .7, f: -.6 }, joke: { film: .8, photo: .4, f: .7, e: .7 }, page: { photo: 1.2, f: -.8 }, noti: { photo: 1.1, film: .3, f: -1, e: .2 }, four: { photo: .9, f: -1.2 },
   quote: { art: 1.6, f: -1.8, e: .2 }, title: { comic: .3, film: .4, e: .9, f: -.4 }, face: { f: 1.9, film: .5, comic: .3, e: .2 },
   talk: { talk: 2 }, two: { film: .3, photo: .4, f: -.3, e: .3 },
 };
-let nonce = 0;
+let nonce = 0, own = [];
 function bias(id, found) {
   const L = LIKE[id] || {}, fun = found.some(f => f.id === 'funny');
   return p => (L[p.k] || 0) + (p.eye ? L.e || 0 : 0) + (p.fun ? (fun ? Math.max(.4, L.f || 0) : L.f || 0) : 0) + (L.talk && p.t.includes('talk') ? L.talk : 0);
 }
 // 같은 글이면 같은 결과가 나오게 글자에서 난수를 만든다. '그림 바꾸기'를 누르면 nonce가 바뀐다
 function rng(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
-const usedAll = new Map();
+const usedAll = new Map(), AUTO = ['dark', 'quote', 'mark', 'title', 'noti'];
+// 글 자리: 그림에서 가장 잔잔한 곳(build.py의 best). 내 그림이면 틀의 기본 자리
+const autoPos = (id, ps) => AUTO.includes(id) && ps[0]?.b ? (id === 'title' && ps[0].b === 'mid' ? 'bot' : ps[0].b) : '';
 function choose(id, text, n, ban, seen) {
   const found = Match.read(text);
   return Match.pick(PHOTOS, found, n, { bias: bias(id, found), ban, seen, random: rng(id + text + nonce) });
 }
 function slides(id, text) {
+  let mineAt = 0; const need = (id, i) => id === 'cover' && i === 0 ? 1 : T[id].n;
   const t = T[id], parts = t.multi ? text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).slice(0, 10) : [text.trim()], ban = new Set();
-  return parts.map(part => {
-    let ps;
+  return parts.map((part, i) => {
+    let ps; const n = need(id, i), mineNow = own.slice(mineAt, mineAt + n); mineAt += n;
     if (id === 'two') ps = Cards.halves(part).flatMap((h, i) => { const r = choose(id, h || part, 1, ban, usedAll); r.forEach(p => ban.add(p.id)); return r; });
-    else { ps = t.n ? choose(id, part, t.n, ban, usedAll) : []; ps.forEach(p => ban.add(p.id)); }
-    return { text: part, ps };
+    else { ps = n ? choose(id, part, n, ban, usedAll) : []; ps.forEach(p => ban.add(p.id)); }
+    mineNow.forEach((p, k) => { ps[k] = p; });
+    return { id, i, total: parts.length, text: part, ps, pos: autoPos(id, ps) };
   });
 }
 // 그림 자리: 손으로 옮긴 값이 있으면 그것, 없으면 그림마다 정해 둔 초점. 명화는 액자 테두리가 안 보이게 조금 확대
 const view = (s, i) => (s.v && s.v[i]) || [s.ps[i]?.x ?? 50, s.ps[i]?.y ?? 50, s.ps[i]?.k === 'art' ? 1.07 : 1];
-const opt = (s, o) => ({ text: s.text, name: load('name', ''), focus: s.ps.map((p, i) => view(s, i)), dx: s.dx, dy: s.dy, ...o });
+// 내 사진은 물건·사람이 잘 보이게 흑백으로 바꾸지 않고 덜 어둡게 한다
+const opt = (s, o) => ({ i: s.i, total: s.total, ...(s.ps.some(p => p.mine) ? { tone: 'none', dim: Math.min(.3, T[s.id].dim || 0) } : {}), text: s.text, name: load('name', ''), focus: s.ps.map((p, i) => view(s, i)), dx: s.dx, dy: s.dy, ...o, pos: o.pos || s.pos });
 async function paint(cv, id, s, o, scale, big) { const im = await Promise.all(s.ps.map(big ? bigImg : img)); Cards.draw(cv, id, im, opt(s, o), scale); }
 
 /* ---- 목록 ---- */
-const ORDER = ['dark', 'face', 'title', 'quote', 'noti', 'two', 'four', 'talk', 'paper', 'black'];
+const ORDER = ['cover', 'joke', 'page', 'dark', 'face', 'mark', 'quote', 'title', 'noti', 'list', 'two', 'post', 'four', 'talk', 'paper', 'black'];
 $('grid').innerHTML = ORDER.map(id => `<button data-t="${id}"><canvas></canvas><span></span></button>`).join('');
 let sets = {};
 function refresh() {
   const text = $('text').value.trim(); keep('text', $('text').value); usedAll.clear();
+  // 글 모양에 맞는 틀을 맨 앞으로: 여러 줄이면 번호 정리, '이름: 말' 두 개면 위아래 두 칸, 길면 글 카드
+  const lines = text.split('\n').filter(l => l.trim()), para = /\n\s*\n/.test(text), top = !text || para ? '' : lines.length >= 5 ? 'list' : lines.filter(l => /^[^:]{1,12}:\s/.test(l)).length === 2 ? 'two' : text.length > 90 ? 'post' : '';
   for (const id of ORDER) {
     const s = sets[id] = slides(id, text || T[id].sample), b = $('grid').querySelector(`[data-t=${id}]`);
     s.forEach(x => x.ps.forEach(p => usedAll.set(p.id, .9)));   // 카드끼리 같은 그림이 겹치지 않게
-    b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
+    b.style.order = id === top ? -1 : 0; b.hidden = !!text && (id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
     paint(b.firstChild, id, s[0], {}, .5).catch(() => {});
   }
   const f = text ? Match.read(text) : []; $('read').textContent = !text ? '예시예요. 글을 쓰면 바뀌어요' : f.length ? '읽은 느낌: ' + f.slice(0, 4).map(x => x.name).join(', ') : '빈 줄로 나누면 여러 장이 돼요';
@@ -161,12 +172,12 @@ $('again').onclick = () => { nonce++; refresh(); };
 /* ---- 고치기 ---- */
 let cur, at = 0, slot = 0, style = {}, mine = [], ready = null;
 const S = () => cur.list[at];
-$('grid').onclick = e => { const b = e.target.closest('button'); if (!b) return; cur = { id: b.dataset.t, list: sets[b.dataset.t].map(s => ({ text: s.text, ps: s.ps.slice() })) }; at = slot = 0; style = {}; open(); };
+$('grid').onclick = e => { const b = e.target.closest('button'); if (!b) return; cur = { id: b.dataset.t, list: sets[b.dataset.t].map(s => ({ ...s, ps: s.ps.slice() })) }; at = slot = 0; style = {}; open(); };
 function open() {
   const t = T[cur.id]; $('name').value = load('name', '');
   $('picBox').hidden = !t.n; $('credBox').hidden = !t.n; document.querySelectorAll('.picOnly').forEach(r => r.hidden = !t.n);
-  $('rowPos').hidden = !['dark', 'quote', 'title', 'noti', 'black', 'paper'].includes(cur.id);
-  $('rowFace').hidden = cur.id === 'noti'; $('rowColor').hidden = ['noti', 'face'].includes(cur.id);
+  $('rowPos').hidden = !['dark', 'quote', 'title', 'noti', 'black', 'paper', 'mark', 'post', 'cover', 'joke'].includes(cur.id);
+  $('rowFace').hidden = cur.id === 'noti'; $('rowColor').hidden = $('rowDeco').hidden = ['noti', 'face', 'post'].includes(cur.id);
   $('how').textContent = !t.n ? '글을 끌어서 옮겨요' : Cards.MOVE.includes(cur.id) ? '글과 사진을 끌어서 옮기고, 두 손가락으로 사진을 키워요' : '사진을 끌어서 옮기고, 두 손가락으로 키워요';
   $('strip').hidden = cur.list.length < 2;
   $('dlg').showModal(); $('dlg').scrollTop = 0; pickSlide(0);
@@ -177,7 +188,7 @@ function render(all) {
   paint($('big'), cur.id, S(), style, .7);
   $('save').textContent = cur.list.length > 1 ? `${cur.list.length}장 모두 저장` : '저장';
   const on = (box, v) => $(box).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
-  on('pos', style.pos || (cur.id === 'title' ? 'bot' : 'mid')); on('size', style.size || 'm'); on('face', style.face); on('color', style.color); on('gray', +(style.gray ?? !!t.gray)); $('dim').value = (style.dim ?? t.dim ?? 0) * 100;
+  on('pos', style.pos || S().pos || (['title', 'mark', 'cover', 'joke'].includes(cur.id) ? 'bot' : 'mid')); on('deco', style.deco || t.deco || 'none'); on('size', style.size || 'm'); on('face', style.face); on('color', style.color); { const d = opt(S(), style); on('tone', d.tone ?? (t.gray ? 'gray' : 'none')); $('dim').value = (d.dim ?? t.dim ?? 0) * 100; }
   if (cur.list.length > 1) {
     if (all) $('strip').innerHTML = cur.list.map((_, i) => `<button data-i="${i}" aria-label="${i + 1}번째 장" aria-pressed="${i === at}"><canvas></canvas></button>`).join('');
     $('strip').querySelectorAll('canvas').forEach((c, i) => paint(c, cur.id, cur.list[i], style, .12));
@@ -186,33 +197,33 @@ function render(all) {
 }
 function pics() {
   const t = T[cur.id]; if (!t.n) return;
-  $('slot').innerHTML = t.n > 1 ? S().ps.map((_, i) => `<button data-i="${i}" aria-pressed="${i === slot}">${i + 1}</button>`).join('') : ''; $('slot').hidden = t.n < 2;
+  $('slot').innerHTML = S().ps.length > 1 ? S().ps.map((_, i) => `<button data-i="${i}" aria-pressed="${i === slot}">${i + 1}</button>`).join('') : ''; $('slot').hidden = S().ps.length < 2;
   const txt = cur.id === 'two' ? Cards.halves(S().text)[slot] || S().text : S().text, f = Match.read(txt), now = S().ps[slot];
   const list = Match.others(PHOTOS, f, S().ps, slot, PHOTOS.length, bias(cur.id, f));
   $('pics').innerHTML = '<button data-add="1">내 그림<br>넣기</button>' + [now, ...mine.filter(m => m !== now), ...list].filter(Boolean).map(p => `<button data-p="${p.id}" aria-pressed="${p === now}" aria-label="${esc(p.n || '그림')}"><img loading="lazy" src="${small(p)}" alt=""></button>`).join(''); $('pics').scrollLeft = 0;
 }
 $('strip').onclick = e => { const b = e.target.closest('button'); if (b) pickSlide(+b.dataset.i); };
 $('slot').onclick = e => { if (e.target.dataset.i) { slot = +e.target.dataset.i; pics(); } };
-$('pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add) return $('file').click(); if (S().v) delete S().v[slot]; S().ps[slot] = [...mine, ...PHOTOS].find(p => p.id === b.dataset.p); $('pics').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+$('pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add) return $('file').click(); if (S().v) delete S().v[slot]; S().ps[slot] = [...mine, ...PHOTOS].find(p => p.id === b.dataset.p); S().pos = autoPos(cur.id, S().ps); $('pics').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
 $('edit').oninput = () => { S().text = $('edit').value; render(); };
-for (const k of ['pos', 'size', 'gray', 'face', 'color']) $(k).onclick = e => { const v = e.target.dataset.v; if (v) { if (k === 'pos') cur.list.forEach(s => { s.dx = s.dy = 0; }); style[k] = k === 'gray' ? v === '1' : v; render(); } };
+for (const k of ['pos', 'size', 'tone', 'face', 'color', 'deco']) $(k).onclick = e => { const v = e.target.dataset.v; if (v) { if (k === 'pos') cur.list.forEach(s => { s.dx = s.dy = 0; }); style[k] = v; render(); } };
 /* ---- 손으로 꾸미기: 글 위에서 끌면 글이, 사진 위에서 끌면 사진이 움직인다. 두 손가락(PC는 휠)은 사진 크기 ---- */
 const pts = new Map(); let grab = null, busy = false;
 const xy = e => { const r = $('big').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * Cards.W, (e.clientY - r.top) / r.height * Cards.H]; };
 const soon = () => { if (busy) return; busy = true; ready = null; requestAnimationFrame(async () => { await paint($('big'), cur.id, S(), style, .7).catch(() => {}); busy = false; }); };
 async function movePic(i, dx, dy, zoom) {
   const s = S(), p = s.ps[i]; if (!p) return; const im = await img(p); if (!im) return;
-  const [, , w, h] = Cards.cells(cur.id, s.text)[i], [x, y, z0] = view(s, i), z = Math.min(4, Math.max(1, z0 * zoom)), k = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z;
+  const [, , w, h] = Cards.cells(cur.id, s.text, s.i)[i], [x, y, z0] = view(s, i), z = Math.min(4, Math.max(1, z0 * zoom)), k = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z;
   const fit = (v, d, cell, size) => { const half = cell / 2 / (size * k) * 100; return Math.min(100 - half, Math.max(half, Math.min(100 - half, Math.max(half, v)) - d / (size * k) * 100)); };
   (s.v ||= {})[i] = [fit(x, dx, w, im.naturalWidth), fit(y, dy, h, im.naturalHeight), z]; soon();
 }
-const cellAt = ([x, y]) => Cards.cells(cur.id, S().text).findIndex(([a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
+const cellAt = ([x, y]) => Cards.cells(cur.id, S().text, S().i).findIndex(([a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
 const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 let edge = [500, 850];
 $('big').onpointerdown = async e => {
   $('big').setPointerCapture(e.pointerId); const at = xy(e); pts.set(e.pointerId, at);
   if (pts.size === 2) { grab = { pic: Math.max(0, cellAt(at)), d: gap() }; return; }
-  const s = S(), can = Cards.MOVE.includes(cur.id), i = cellAt(at); edge = Cards.boxOf(cur.id, s.text, { ...style }) || edge;
+  const s = S(), can = Cards.MOVE.includes(cur.id), i = cellAt(at); edge = Cards.boxOf(cur.id, s.text, { ...style, i: s.i, total: s.total, pos: style.pos || s.pos }) || edge;
   const onText = can && at[1] > edge[0] + (s.dy || 0) - 50 && at[1] < edge[1] + (s.dy || 0) + 50;
   grab = onText || (can && i < 0) ? { text: true } : i >= 0 ? { pic: i } : null;
 };
@@ -234,15 +245,24 @@ $('copy').onclick = async () => { const t = '그림: ' + [...new Set(cur.list.fl
 const db = new Promise((ok, no) => { const r = indexedDB.open('photoset', 1); r.onupgradeneeded = () => r.result.createObjectStore('mine', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const wrapMine = r => ({ id: r.id, mine: URL.createObjectURL(r.blob), t: [], m: [], c: [.4, .3, .5], n: '내 그림' });
 db.then(d => { const q = d.transaction('mine').objectStore('mine').getAll(); q.onsuccess = () => { mine = q.result.sort((a, b) => b.id < a.id ? -1 : 1).map(wrapMine); }; }).catch(() => {});
+async function addMine(f) {
+  const u = URL.createObjectURL(f), im = await getImg(u), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+  c.width = im.naturalWidth * k; c.height = im.naturalHeight * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+  const r = { id: 'my' + Date.now() + Math.random().toString(36).slice(2, 6), blob: await new Promise(x => c.toBlob(x, 'image/jpeg', .9)) }, p = wrapMine(r); mine.unshift(p);
+  db.then(d => { const st = d.transaction('mine', 'readwrite').objectStore('mine'); st.put(r); mine.slice(30).forEach(o => st.delete(o.id)); }).catch(() => {});
+  return p;
+}
 $('file').onchange = async () => {
-  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
-  try {
-    const u = URL.createObjectURL(f), im = await getImg(u), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
-    c.width = im.naturalWidth * k; c.height = im.naturalHeight * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
-    const r = { id: 'my' + Date.now(), blob: await new Promise(x => c.toBlob(x, 'image/jpeg', .9)) }, p = wrapMine(r); mine.unshift(p); if (S().v) delete S().v[slot]; S().ps[slot] = p; pics(); render();
-    const d = await db, st = d.transaction('mine', 'readwrite').objectStore('mine'); st.put(r); mine.splice(30).forEach(o => st.delete(o.id));
-  } catch (e) { if (!S().ps[slot]?.mine) toast('이 그림은 열 수 없어요. 다른 그림을 골라 주세요'); }
+  const fs = [...$('file').files].slice(0, 20); $('file').value = ''; let bad = 0; const got = [];
+  for (const f of fs) try { got.push(await addMine(f)); } catch (e) { bad++; }
+  if (bad) toast('열 수 없는 사진 ' + bad + '장은 뺐어요'); if (!got.length) return;
+  if ($('dlg').open) { const s = S(); got.slice(0, s.ps.length - slot).forEach((p, k) => { if (s.v) delete s.v[slot + k]; s.ps[slot + k] = p; }); s.pos = autoPos(cur.id, s.ps); pics(); render(); }
+  else { own.push(...got); ownRow(); refresh(); }
 };
+/* 첫 화면의 내 사진: 넣은 순서대로 모든 틀에 먼저 들어간다. 누르면 뺀다 */
+function ownRow() { $('own').querySelectorAll('.ph').forEach(x => x.remove()); $('own').insertAdjacentHTML('beforeend', own.map((p, i) => `<button class="ph" data-i="${i}" aria-label="${i + 1}번째 내 사진 빼기"><img src="${p.mine}" alt=""></button>`).join('')); }
+$('own').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'addOwn') return $('file').click(); own.splice(+b.dataset.i, 1); ownRow(); refresh(); };
+$('hi').onclick = () => { const t = $('edit'), a = t.selectionStart, b = t.selectionEnd, v = t.value; if (a === b) return toast('강조할 글자를 먼저 골라 주세요'); const s = v.slice(a, b), on = /^\*[^*]+\*$/.test(s); t.value = v.slice(0, a) + (on ? s.slice(1, -1) : s.replace(/\*/g, '').split('\n').map(x => x.trim() ? `*${x.trim()}*` : x).join('\n')) + v.slice(b); S().text = t.value; render(); };
 
 /* ---- 저장 ---- */
 const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
