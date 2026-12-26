@@ -144,8 +144,8 @@
           v -= .9 * chosen.reduce((a, c) => a + dist(c.c, x.p.c), 0) / chosen.length;
           if (chosen.some(c => c.g === x.p.g)) v -= .5;       // 거의 같은 피사체
         }
-        v -= .55 * (seen.get(x.p.id) || 0);
-        v += rnd() * .22;
+        v -= seen.get(x.p.id) || 0;
+        v += rnd() * .45;
         if (v > bv) { bv = v; best = x; }
       }
       if (!best) break;
@@ -184,6 +184,7 @@
   };
   const NAMES = { soft: '감성', fun: '재미', strong: '힘', think: '생각', warm: '포근함', info: '정보' };
   const FIT = {
+    check: { info: 1.9, warm: .7 }, steps: { info: 1.9, strong: 1 }, table: { info: 1.6, fun: 1.4 }, stat: { info: 1.3, strong: 1.2, fun: .8 }, receipt: { fun: 1.6 }, search: { fun: 1.5, think: .5 }, dict: { think: 1.4, fun: 1.2, soft: .7 }, mag: { info: 1.1, strong: 1.2, soft: .8, fun: .8 }, versus: { fun: 1.8 }, type: { strong: 1.8, fun: 1, think: .7 }, bingo: { fun: 2 }, chart: { fun: 2, info: 1 },
     scrap: { warm: 1.5, soft: .8 }, memo: { think: 1, warm: .6, info: .5 }, slash: { fun: 1.1, info: 1.2 }, item: { info: 1.8, warm: .5 }, side: { fun: 1.3, info: 1 }, frame: { info: .8, think: .8, warm: .7, soft: .5 },
     soft: { soft: 2, warm: 1.2, think: .8 }, dark: { soft: 1.3, strong: 1.3, think: 1 }, quote: { think: 1.8, strong: 1.2 }, joke: { fun: 2 }, face: { fun: 1.5 }, strips: { fun: 1.1 }, news: { fun: 1 },
     say: { fun: 1.2, warm: 1, info: .9 }, poster: { strong: 1.6, info: .6 }, bar: { info: 1.4, strong: .8 }, cover: { info: 1.5, strong: .7 }, topset: { info: 1.3, think: .8, warm: .6 }, inset: { fun: 1.3 }, trio: { info: .7, warm: .8 }, bands: { warm: .5, fun: .5 },

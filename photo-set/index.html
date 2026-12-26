@@ -145,7 +145,7 @@ const bigImg = p => p.mine ? img(p) : getImg(p.u, true).catch(() => { lowRes = t
 const LIKE = {
   scrap: { photo: .9, old: .6, f: -.4 }, slash: { photo: 1, old: .3, e: .4 }, item: { photo: .8, old: .5, e: .2 }, side: { photo: .6, f: .6, old: .3, film: .3, e: .5 }, frame: { photo: .8, film: .5, old: .6, e: .3 },
   strips: { f: 1.2, film: .5, old: .3, e: .4 }, news: { photo: .4, f: 1, film: .4, old: .5, e: .5 }, topset: { old: .9, photo: .5, e: .3 }, trio: { photo: .7, old: .5, e: .3 }, bands: { photo: .6, old: .4, f: .3 }, stagger: { art: .8, old: .4, comic: .5, f: -.5 },
-  wide: { photo: 1, old: .5, f: -.6 }, dark: { old: 1.1, photo: 1.2, film: .1, f: -1.6, e: .3 }, mark: { old: 0.9, photo: .6, film: .7, art: .3, e: .5 }, post: { photo: .6, f: -.8 }, list: { old: 0.5, photo: .9, f: -1.2 }, soft: { old: 0.8, photo: 1.3, f: -1.4 }, poster: { old: 0.9, photo: 1, e: .4, f: -.6 }, say: { old: 0.7, photo: .8, e: .5, f: .3 }, bar: { old: 0.6, photo: .5, f: 1, e: .5 }, duo: { old: 0.8, photo: 1, e: .5, f: -.3 }, inset: { photo: .3, f: 1.2, e: .3 }, pair: { old: 0.6, photo: 1, f: -.6 }, cover: { old: 0.5, photo: .9, e: .7, f: -.6 }, joke: { old: 0.8, film: .8, photo: .4, f: .7, e: .7 }, page: { photo: 1.2, f: -.8 }, noti: { old: 0.8, photo: 1.1, film: .3, f: -1, e: .2 }, four: { old: 0.7, photo: .9, f: -1.2 },
+  check: { photo: .9, f: -.3 }, steps: { photo: .9, old: .3, f: -1 }, table: { photo: .6, f: .7, film: .3 }, stat: { photo: 1, old: .5, e: .3 }, search: { photo: .7, f: .4, old: .3 }, dict: { photo: .4, art: .6, f: .8, old: .5 }, mag: { photo: 1.3, old: .4, e: .4, f: -.4 }, versus: { photo: .8, f: .5 }, wide: { photo: 1, old: .5, f: -.6 }, dark: { old: 1.1, photo: 1.2, film: .1, f: -1.6, e: .3 }, mark: { old: 0.9, photo: .6, film: .7, art: .3, e: .5 }, post: { photo: .6, f: -.8 }, list: { old: 0.5, photo: .9, f: -1.2 }, soft: { old: 0.8, photo: 1.3, f: -1.4 }, poster: { old: 0.9, photo: 1, e: .4, f: -.6 }, say: { old: 0.7, photo: .8, e: .5, f: .3 }, bar: { old: 0.6, photo: .5, f: 1, e: .5 }, duo: { old: 0.8, photo: 1, e: .5, f: -.3 }, inset: { photo: .3, f: 1.2, e: .3 }, pair: { old: 0.6, photo: 1, f: -.6 }, cover: { old: 0.5, photo: .9, e: .7, f: -.6 }, joke: { old: 0.8, film: .8, photo: .4, f: .7, e: .7 }, page: { photo: 1.2, f: -.8 }, noti: { old: 0.8, photo: 1.1, film: .3, f: -1, e: .2 }, four: { old: 0.7, photo: .9, f: -1.2 },
   quote: { old: 1.1, art: 1.6, f: -1.8, e: .2 }, title: { old: 0.9, comic: .3, film: .4, e: .9, f: -.4 }, face: { old: 0.4, f: 1.9, film: .5, comic: .3, e: .2 },
   talk: { talk: 2 }, two: { old: 0.6, film: .3, photo: .4, f: -.3, e: .3 },
 };
@@ -167,6 +167,12 @@ function bias(id, found) {
 }
 // 같은 글이면 같은 결과가 나오게 글자에서 난수를 만든다. '그림 바꾸기'를 누르면 nonce가 바뀐다
 function rng(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
+// 같은 사진이 되풀이되지 않게: 한 화면에서 이미 쓴 만큼(usedAll), 그리고 앞서 다른 글에서 보여준 만큼(shown) 점수를 깎는다. shown은 이 기기에만 남고 조금씩 잊는다
+let shown = load('shown', {}), shownFor = null, shownNow = [];
+function remember(text) {
+  // 글을 이어 쓰는 동안에는 그림이 요동치지 않게 두고, 다른 글로 바뀌거나 '그림 바꾸기'를 누를 때만 센다
+  const key = text.slice(0, 6) + nonce; if (shownFor !== null && key !== shownFor && !(text && text.startsWith(shownFor.slice(0, -String(nonce).length)) && shownFor.endsWith(String(nonce)))) { for (const k in shown) { shown[k] *= .82; if (shown[k] < .1) delete shown[k]; } shownNow.forEach(i => { shown[i] = Math.min(2.4, (shown[i] || 0) + .5); }); keep('shown', shown); } shownFor = key;
+}
 const usedAll = new Map(), AUTO = ['soft', 'dark', 'quote', 'mark', 'title', 'noti'];
 // 글 자리: 그림에서 가장 잔잔한 곳(build.py의 best). 내 그림이면 틀의 기본 자리
 const autoPos = (id, ps) => AUTO.includes(id) && ps[0]?.b ? (id === 'title' && ps[0].b === 'mid' ? 'bot' : ps[0].b) : '';
@@ -194,14 +200,14 @@ function slides(id, text) {
 // 그림 자리: 손으로 옮긴 값이 있으면 그것, 없으면 그림마다 정해 둔 초점. 명화는 액자 테두리가 안 보이게 조금 확대
 const view = (s, i) => (s.v && s.v[i] && [...s.v[i].slice(0, 3), 1]) || [s.ps[i]?.x ?? 50, s.ps[i]?.y ?? 50, s.ps[i]?.z || (s.ps[i]?.k === 'art' ? 1.07 : 1)];
 // 사진 전체에 흰 글을 얹는 틀: 사진이 밝을수록 저절로 더 어둡게 해서 글이 묻히지 않게 한다
-const FULL = ['wide', 'soft', 'dark', 'say', 'bar', 'duo', 'quote', 'title', 'joke', 'news', 'cover', 'topset'];
+const FULL = ['stat', 'mag', 'search', 'wide', 'soft', 'dark', 'say', 'bar', 'duo', 'quote', 'title', 'joke', 'news', 'cover', 'topset'];
 const clearDim = s => { const p = s.ps[0], d = T[s.id].dim || 0; return Math.min(.6, Math.max(p.mine ? Math.min(.3, d) : d, d * .5 + Math.max(0, p.c[0] - .38) * .75)); };
 // 내 사진은 물건·사람이 잘 보이게 흑백으로 바꾸지 않고 덜 어둡게 한다
 const opt = (s, o) => ({ i: s.i, total: s.total, ...(s.ps.some(p => p.mine) ? { tone: 'none' } : {}), ...(FULL.includes(s.id) && !(s.id === 'cover' && s.i) && s.ps[0] ? { dim: clearDim(s) } : {}), text: s.text, name: load('name', ''), focus: s.ps.map((p, i) => view(s, i)), dx: s.dx, dy: s.dy, ...o, pos: o.pos || s.pos });
 async function paint(cv, id, s, o, scale, big) { if (s.end) { id = 'end'; o = { ...o, end: s.end }; } const im = await Promise.all(s.ps.map(big ? bigImg : img)); Cards.draw(cv, id, im, opt(s, o), scale); }
 
 /* ---- 목록 ---- */
-const ORDER = ['cover', 'say', 'wide', 'poster', 'soft', 'frame', 'dark', 'joke', 'side', 'slash', 'strips', 'item', 'scrap', 'memo', 'news', 'trio', 'face', 'inset', 'topset', 'bands', 'cal', 'bar', 'quote', 'duo', 'noti', 'page', 'mark', 'two', 'list', 'title', 'post', 'stagger', 'pair', 'four', 'talk', 'paper', 'black'];
+const ORDER = ['check', 'mag', 'receipt', 'stat', 'steps', 'type', 'table', 'dict', 'search', 'chart', 'versus', 'bingo', 'cover', 'say', 'wide', 'poster', 'soft', 'frame', 'dark', 'joke', 'side', 'slash', 'strips', 'item', 'scrap', 'memo', 'news', 'trio', 'face', 'inset', 'topset', 'bands', 'cal', 'bar', 'quote', 'duo', 'noti', 'page', 'mark', 'two', 'list', 'title', 'post', 'stagger', 'pair', 'four', 'talk', 'paper', 'black'];
 let cat = '';
 $('grid').innerHTML = ORDER.map(id => `<button data-t="${id}"><canvas></canvas><span></span></button>`).join('');
 let sets = {}, faceKey = '';
@@ -210,22 +216,30 @@ const PLAIN = ['slash', 'frame', 'side', 'say', 'strips', 'trio', 'bands', 'tops
 function recommend(text, top) {
   if (!text && !own.length) return;
   const show = ORDER.filter(id => !$('grid').querySelector(`[data-t=${id}]`).hidden), list = Match.faces(text).list.sort((a, b) => fond('f:' + b) - fond('f:' + a)), used = {}, got = [];
-  const v = Object.fromEntries(show.map(id => [id, (id === top ? 9 : 0) + Match.layout(id, T[id].n, T[id].n ? Cards.cells(id, sets[id][0].text, 0) : [], text, own) + fond('t:' + id) + (/\n\s*\n/.test(text) ? (T[id].multi ? 1.6 : -2) : 0)]));
+  const luck = rng(text + nonce), v = Object.fromEntries(show.map(id => [id, (id === top ? 9 : 0) + luck() * 1.8 + Match.layout(id, T[id].n, T[id].n ? Cards.cells(id, sets[id][0].text, 0) : [], text, own) + fond('t:' + id) + (/\n\s*\n/.test(text) ? (T[id].multi ? 1.6 : -2) : 0)]));
   while (got.length < Math.min(4, show.length)) { const id = show.filter(x => !got.includes(x)).sort((a, b) => v[b] - (used[T[b].cat] || 0) * .5 - v[a] + (used[T[a].cat] || 0) * .5)[0]; got.push(id); used[T[id].cat] = (used[T[id].cat] || 0) + 1; }
   let f = 0;
   got.forEach((id, i) => { const b = $('grid').querySelector(`[data-t=${id}]`), fs = T[id].cat === 'cover' ? list.filter(k => !['pen', 'brush'].includes(k)) : list, face = PLAIN.includes(id) ? fs[f++ % fs.length] : ''; b.style.order = i - 9; b.classList.add('rec'); if (face && face !== 'sans') { sets[id].style = { face }; b.lastChild.textContent += ` · ${Cards.FACES[face][0]}`; } });
   const key = got.map(id => sets[id].style.face || '').join() + text; if (key !== faceKey) { faceKey = key; if (got.some(id => sets[id].style.face)) { faceCss(); setTimeout(() => later()); } }
 }
+// 조사해서 넣은 형식들은 글 모양이 맞을 때만 보여주고, 딱 맞으면(top) 맨 앞에 둔다
+function forms(t) {
+  const l = t.split('\n').map(x => x.trim()).filter(Boolean), n = l.length, vs = l.filter(x => Cards.cut2(x)).length, kv = l.slice(1).filter(x => /^[^:：]{1,24}[:：]\s*\S/.test(x)).length, pc = Cards.percents(t).length, short = l.slice(1).every(x => x.length <= 34), plan = /^[\d~\-,일\s]+:/m.test(t), h = l[0] || '', listy = n >= 5 || /체크|준비물|챙길|할 일|습관|목록|가지|방법|순서|단계|법$|정리|추천|이유|모음|특징|규칙/.test(h) || l.slice(1).filter(x => /^(\d+\s*[.)]|[-•·✓☑□])/.test(x)).length > 1, list = n >= 3 && n <= 9 && short && listy && !vs && !kv && !plan;
+  const o = { check: list, steps: listy && n >= 3 && n <= 8 && !vs && !kv && !plan, table: vs >= 3, stat: /\d/.test(t) && n <= 4 && t.length < 60 && !vs && !kv, receipt: kv >= 2 && !pc && !plan || /영수증/.test(h) && n > 2, search: n <= 7 && l.every(x => x.length <= 26) && !vs && !kv, dict: n >= 2 && n <= 4 && /^\S{2,8}$/.test(h) && !vs && !kv, mag: n <= 5 && l.every(x => x.length <= 26) && !vs && !kv, versus: vs === 1 && n <= 3, type: n <= 5 && l.every(x => x.length <= 12) && !vs && !kv || n === 1 && t.length <= 26 && !vs && !kv, bingo: n >= 10 && short, chart: pc >= 2 };
+  o.top = o.search && n > 2 && l.every(x => x.startsWith(h)) ? 'search' : o.dict && l.slice(1).every(x => /[.]$/.test(x)) ? 'dict' : o.bingo && /빙고/.test(h) ? 'bingo' : o.chart ? 'chart' : o.table ? 'table' : o.versus ? 'versus' : o.receipt ? 'receipt' : o.steps && /방법|순서|단계|하는 법|는 법/.test(h) ? 'steps' : o.check && /체크|준비물|챙길|할 일|습관|목록|가지/.test(h) ? 'check' : o.stat && /^\D*\d[\d,.]*\s*(%|퍼센트|배|명|번|만|억)/.test(t) ? 'stat' : ''; return o;
+}
 function refresh() {
-  const text = $('text').value.trim(); keep('text', $('text').value); usedAll.clear();
+  const text = $('text').value.trim(); keep('text', $('text').value); remember(text); usedAll.clear(); for (const k in shown) usedAll.set(k, shown[k]);
   // 글 모양에 맞는 틀을 맨 앞으로: 여러 줄이면 번호 정리, '이름: 말' 두 개면 위아래 두 칸, 길면 글 카드
-  const lines = text.split('\n').filter(l => l.trim()), para = /\n\s*\n/.test(text), top = !text || para ? '' : /\d{1,2}\s*월/.test(lines[0]) && /^[\d~\-,일\s]+:/m.test(text) ? 'cal' : lines.length >= 5 ? 'list' : lines.filter(l => /^[^:\d]{1,12}:\s/.test(l)).length === 2 ? 'two' : text.length > 90 ? 'post' : '';
+  const own_ = forms(text);
+  const lines = text.split('\n').filter(l => l.trim()), para = /\n\s*\n/.test(text), top = !text || para ? '' : /\d{1,2}\s*월/.test(lines[0]) && /^[\d~\-,일\s]+:/m.test(text) ? 'cal' : own_.top ? own_.top : lines.length >= 5 ? 'list' : lines.filter(l => /^[^:\d]{1,12}:\s/.test(l)).length === 2 ? 'two' : text.length > 90 ? 'post' : '';
   for (const id of ORDER) {
     const s = sets[id] = slides(id, text || T[id].sample), b = $('grid').querySelector(`[data-t=${id}]`);
-    s.forEach(x => x.ps.forEach(p => usedAll.set(p.id, .9)));   // 카드끼리 같은 그림이 겹치지 않게
-    b.style.order = id === top ? -1 : 0; b.hidden = (cat && T[id].cat !== cat) || !!text && (id === 'cal' ? !/\d{1,2}\s*월/.test(lines[0]) || !/^[\d~\-,일\s]+:/m.test(text) : id === 'duo' ? para || lines.length !== 2 : ['bar', 'say', 'inset', 'strips', 'news', 'topset', 'trio', 'bands', 'side', 'slash', 'scrap'].includes(id) ? !para && lines.length > 4 : ['item', 'wide'].includes(id) ? !para : id === 'stagger' ? !para && text.length > 26 : id === 'poster' ? [...lines[0]].length > 12 : id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
+    if (!b.hidden) s.forEach(x => new Set(x.ps).forEach(p => usedAll.set(p.id, (usedAll.get(p.id) || 0) + .7)));   // 카드끼리 같은 그림이 겹치지 않게
+    b.style.order = id === top ? -1 : 0; b.hidden = (cat && T[id].cat !== cat) || !!text && (id in own_ ? !own_[id] : id === 'memo' ? lines.length < 3 : id === 'cal' ? !/\d{1,2}\s*월/.test(lines[0]) || !/^[\d~\-,일\s]+:/m.test(text) : id === 'duo' ? para || lines.length !== 2 : ['bar', 'say', 'inset', 'strips', 'news', 'topset', 'trio', 'bands', 'side', 'slash', 'scrap'].includes(id) ? !para && lines.length > 4 : ['item', 'wide'].includes(id) ? !para : id === 'stagger' ? !para && text.length > 26 : id === 'poster' ? [...lines[0]].length > 12 : id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
     s.style = {}; b.classList.remove('rec');
   }
+  shownNow = [...new Set(ORDER.filter(id => !$('grid').querySelector(`[data-t=${id}]`).hidden).flatMap(id => sets[id][0].ps.map(p => p.id)))];
   recommend(text, top); splitBtn();
   for (const id of ORDER) paint($('grid').querySelector(`[data-t=${id}]`).firstChild, id, sets[id][0], sets[id].style, .5).catch(() => {});
   const f = text ? Match.read(text) : []; $('read').textContent = !text ? '예시예요. 글을 쓰면 바뀌어요' : f.length ? '읽은 느낌: ' + f.slice(0, 4).map(x => x.name).join(', ') : '빈 줄로 나누면 여러 장이 돼요';
@@ -267,9 +281,9 @@ $('grid').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 function open(i = 0) {
   const t = T[cur.id]; $('name').value = load('name', '');
   $('picBox').hidden = !t.n; $('credBox').hidden = !t.n; document.querySelectorAll('.picOnly').forEach(r => r.hidden = !t.n);
-  $('rowPos').hidden = !['soft', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'mark', 'post', 'cover', 'joke', 'poster', 'say', 'bar', 'duo', 'strips', 'bands', 'side', 'slash', 'item', 'news', 'wide'].includes(cur.id);
+  $('rowPos').hidden = !['soft', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'mark', 'post', 'cover', 'joke', 'poster', 'say', 'bar', 'duo', 'strips', 'bands', 'side', 'slash', 'item', 'news', 'wide', 'stat'].includes(cur.id);
   $('rowBg').hidden = t.n !== 1 && !Cards.BACK.includes(cur.id); $('bg').firstChild.hidden = false;
-  $('rowFace').hidden = cur.id === 'noti'; $('rowColor').hidden = $('rowDeco').hidden = ['noti', 'face', 'post'].includes(cur.id);
+  $('rowFace').hidden = cur.id === 'noti'; $('rowColor').hidden = $('rowDeco').hidden = T[cur.id].form || ['noti', 'face', 'post'].includes(cur.id);
   $('how').textContent = !t.n ? '글을 끌어서 옮겨요' : Cards.MOVE.includes(cur.id) ? '글과 사진을 끌어서 옮기고, 두 손가락으로 사진을 키워요' : '사진을 끌어서 옮기고, 두 손가락으로 키워요';
   $('strip').hidden = cur.list.length < 2;
   if (!$('dlg').open) { $('dlg').showModal(); $('dlg').scrollTop = 0; } pickSlide(i);
