@@ -5,15 +5,21 @@
 - 사람 이름은 뺀다: 사고·소문으로 오르는 일이 많아 게시물 소재로 권하면 안 된다.
 - 받지 못하면 예전 trend.json을 그대로 둔다.
 """
-import datetime, json, os, re, sys, urllib.parse, urllib.request
+import datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "..", "trend.json")
 UA = {"User-Agent": "PhotoSetTrend/1.0 (https://dohyeon-ceo.github.io/personal-site./)"}
 SKIP = re.compile(r"^(위키백과|특수|분류|파일|포털|사용자|틀|도움말|토론)[ _]?:|^대문$|목록$|^\d+월|^\d+년$|섹스|성인|포르노|음경|질_|자위|AV")
-BAD = re.compile(r"출생|사망|살아있는 사람|범죄|살인|사고|참사|테러|재난|성인|포르노|음란|성행위|성_|정당|선거")
+BAD = re.compile(r"출생|사망|살아있는 사람|범죄|살인|사고|참사|테러|재난|성인|포르노|음란|성행위|성_|정당|선거|정치|이념|주의$|독재|음모|가문|음악 그룹|아이돌|보이 그룹|걸 그룹|전쟁|종교")
 
 
 def get(url):
-    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30))
+    for n in range(4):   # 너무 자주 부르면 서버가 말한 만큼 쉬었다가 다시
+        try:
+            time.sleep(1)
+            return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30))
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or n == 3: raise
+            time.sleep(min(60, int(e.headers.get("retry-after") or 10) + 1))
 
 
 def top(day):
