@@ -122,49 +122,6 @@
     }
     return { s, by };
   }
-  const dist = (a, b) => Math.hypot((a[0] - b[0]) * 1.1, (a[1] - b[1]) * .7, (a[2] - b[2]) * 1.3);
-
-  // 한 장씩 고른다: 글과 맞음 + 색이 앞 사진들과 비슷함 − 이미 고른 장면의 반복 − 방금 본 사진
-  function pick(photos, found, n, o) {
-    o = o || {};
-    const seen = o.seen || new Map(), rnd = o.random || Math.random, ban = o.ban || new Set();
-    const chosen = (o.keep || []).slice(), cover = {};
-    const bias = o.bias || (() => 0);
-    const pool = photos.filter(p => !ban.has(p.id)).map(p => Object.assign({ p }, score(p, found))).map(x => { x.s += bias(x.p); return x; });
-    chosen.forEach(p => { const b = score(p, found).by; for (const k in b) cover[k] = (cover[k] || 0) + b[k]; });
-    const total = found.length || 1;
-    while (chosen.length < n) {
-      let best = null, bv = -1e9;
-      for (const x of pool) {
-        if (chosen.includes(x.p)) continue;
-        let v = 0;
-        for (const k in x.by) v += x.by[k] / (1 + (cover[k] || 0) * (total > 1 ? .8 : 0));
-        v += bias(x.p) + x.s * .35;
-        if (chosen.length) {
-          v -= .9 * chosen.reduce((a, c) => a + dist(c.c, x.p.c), 0) / chosen.length;
-          if (chosen.some(c => c.g === x.p.g)) v -= .5;       // 거의 같은 피사체
-        }
-        v -= seen.get(x.p.id) || 0;
-        v += rnd() * .45;
-        if (v > bv) { bv = v; best = x; }
-      }
-      if (!best) break;
-      chosen.push(best.p);
-      for (const k in best.by) cover[k] = (cover[k] || 0) + best.by[k];
-    }
-    return chosen;
-  }
-
-  // 한 장 바꾸기 후보: 글과 맞고 나머지 사진들과 색이 어울리는 순서
-  function others(photos, found, set, idx, n, bias) {
-    const rest = set.filter((_, i) => i !== idx), cur = set[idx];
-    return photos.filter(p => !set.includes(p)).map(p => {
-      let v = score(p, found).s + (bias ? bias(p) : 0);
-      v += p.t.some(k => (cur ? cur.t : []).includes(k)) ? .5 : 0;
-      if (rest.length) v -= .8 * rest.reduce((a, c) => a + dist(c.c, p.c), 0) / rest.length;
-      return { p, v };
-    }).sort((a, b) => b.v - a.v).slice(0, n).map(x => x.p);
-  }
   // ---- 그림 갈래: 많이 쓰이는 사진·짤 서비스가 나누는 방식(주제 + 반응·표정 + 느낌)을 우리 꼬리표로 옮긴 것 ----
   const has = (...k) => p => p.t.some(x => k.includes(x)), real = f => p => p.k !== 'comic' && p.k !== 'art' && f(p);
   const KINDS = [
@@ -173,50 +130,5 @@
     ['fashion', '패션', p => p.t.includes('fashion')], ['work', '일·돈', real(has('work', 'money', 'study'))], ['daily', '일상', real(has('bed', 'home', 'cafe', 'cook', 'window', 'write', 'book'))], ['bg', '배경', p => p.k === 'bg'],
     ['food', '음식', real(has('food', 'dessert', 'cafe', 'drink', 'cook'))], ['space', '우주', has('star')], ['old', '고전', p => p.k === 'old' || p.k === 'film'], ['art', '명화', p => p.k === 'art'], ['comic', '옛 만화', p => p.k === 'comic'],
   ];
-  // ---- 추천: 글의 느낌 → 글씨체와 틀, 사진 수·모양 → 배치 ----
-  const TONE = {
-    soft: ['sad', 'empty', 'calm', 'dreamy', 'romantic', 'love', 'alone', 'night', 'rain', 'snow'], fun: ['funny', 'shock', 'angry', 'smug', 'happy', 'party', 'hush'],
-    strong: ['strong', 'hope', 'fight', 'hero', 'gym', 'run'], think: ['think', 'book', 'talk', 'fall'], warm: ['cozy', 'family', 'cat', 'dog', 'home', 'write', 'friends', 'dessert'],
-  };
-  const FACE = {
-    soft: ['batang', 'song', 'hahm', 'dodum'], fun: ['jua', 'dohyeon', 'dot', 'bagel', 'gaegu'], strong: ['fat', 'sans', 'dohyeon', 'brush'],
-    think: ['serif', 'hahm', 'song', 'batang'], warm: ['gaegu', 'dodum', 'pen', 'jua'], info: ['sans', 'dohyeon', 'fat', 'hahm'],
-  };
-  const NAMES = { soft: '감성', fun: '재미', strong: '힘', think: '생각', warm: '포근함', info: '정보' };
-  const FIT = {
-    check: { info: 1.9, warm: .7 }, steps: { info: 1.9, strong: 1 }, table: { info: 1.6, fun: 1.4 }, stat: { info: 1.3, strong: 1.2, fun: .8 }, receipt: { fun: 1.6 }, search: { fun: 1.5, think: .5 }, dict: { think: 1.4, fun: 1.2, soft: .7 }, mag: { info: 1.1, strong: 1.2, soft: .8, fun: .8 }, versus: { fun: 1.8 }, type: { strong: 1.8, fun: 1, think: .7 }, bingo: { fun: 2 }, chart: { fun: 2, info: 1 },
-    scrap: { warm: 1.5, soft: .8 }, memo: { think: 1, warm: .6, info: .5 }, slash: { fun: 1.1, info: 1.2 }, item: { info: 1.8, warm: .5 }, side: { fun: 1.3, info: 1 }, frame: { info: .8, think: .8, warm: .7, soft: .5 },
-    soft: { soft: 2, warm: 1.2, think: .8 }, dark: { soft: 1.3, strong: 1.3, think: 1 }, quote: { think: 1.8, strong: 1.2 }, joke: { fun: 2 }, face: { fun: 1.5 }, strips: { fun: 1.1 }, news: { fun: 1 },
-    say: { fun: 1.2, warm: 1, info: .9 }, poster: { strong: 1.6, info: .6 }, bar: { info: 1.4, strong: .8 }, cover: { info: 1.5, strong: .7 }, topset: { info: 1.3, think: .8, warm: .6 }, inset: { fun: 1.3 }, trio: { info: .7, warm: .8 }, bands: { warm: .5, fun: .5 },
-    stagger: { soft: .9, warm: .9 }, pair: { warm: 1.1, info: .4 }, four: { warm: .5, info: .5 }, noti: { strong: .8, warm: .5 }, title: { strong: 1.1, info: .5 }, mark: { think: .8, info: .7 }, duo: { info: .9, fun: .5 }, list: { info: .5 }, post: { think: .6 }, two: { fun: .5 }, page: { info: .5 },
-  };
-  function tone(text) {
-    const f = read(text), v = {};
-    for (const k in TONE) v[k] = f.reduce((a, x) => a + (TONE[k].includes(x.id) ? x.w * (x.mood ? 1.2 : .8) : 0), 0);
-    v.info = .6 + (/방법|정리|모음|추천|이유|가지|총정리|꿀팁|하는 법|\d+(?:원|개|곳|일|분|위)/.test(text) ? 1.6 : 0);
-    return Object.entries(v).sort((a, b) => b[1] - a[1]);
-  }
-  // 긴 글에는 손글씨·붓처럼 읽기 힘든 글씨체를 권하지 않는다
-  function faces(text) {
-    const [a, b] = tone(text), long = text.length > 60, hard = ['pen', 'brush', 'dokdo', 'bagel', 'fat', 'bw'];
-    return { why: NAMES[a[0]], list: [...new Set([...FACE[a[0]], ...(b[1] > .8 ? FACE[b[0]] : [])])].filter(x => !long || !hard.includes(x)).slice(0, 3) };
-  }
-  // 사진이 칸에 들어갈 때 얼마나 잘리나 (0 = 안 잘림)
-  const crop = (p, [, , w, h]) => Math.abs(Math.log(((p.w || 4) / (p.h || 5)) / (w / h)));
-  function arrange(ps, cells) {
-    if (ps.length < 2 || ps.length !== cells.length) return ps;
-    let best = ps, bv = Infinity;
-    (function go(left, got, v) { if (v >= bv - 1e-6) return; if (!left.length) { bv = v; best = got; return; } left.forEach((p, i) => go(left.filter((_, k) => k !== i), [...got, p], v + crop(p, cells[got.length]))); })(ps, [], 0);
-    return best;
-  }
-  // 배치 점수: 글 느낌 + 내 사진 수와 칸 수가 맞는지 + 덜 잘리는지
-  function layout(id, n, cells, text, own) {
-    if (n) n = cells.length; const t = tone(text), f = FIT[id] || {}; let v = t.reduce((a, [k, x]) => a + (f[k] || 0) * Math.min(x, 2), 0);
-    if (own && own.length) {
-      const have = Math.min(own.length, 4); v = v * .5 + (n === have ? 3 : n ? 1.6 - Math.abs(n - have) : -3);
-      if (n && n <= own.length) { const use = arrange(own.slice(0, n), cells); v -= 1.1 * use.reduce((a, p, i) => a + crop(p, cells[i]), 0) / n; }
-    }
-    return v;
-  }
-  root.Match = { KINDS, faces, arrange, layout, read, pick, others, score, NAME, isMood, scenes: Object.keys(SCENES), moods: Object.keys(MOODS) };
+  root.Match = { KINDS, read, score, NAME, isMood, scenes: Object.keys(SCENES), moods: Object.keys(MOODS) };
 })(typeof window !== 'undefined' ? window : globalThis);

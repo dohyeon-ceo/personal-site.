@@ -41,24 +41,6 @@ def tone(im):
 src = open(os.path.join(ROOT, "match.js"), encoding="utf-8").read()
 scenes = set(re.findall(r"^    (\w+): \['", src.split("const MOODS")[0], re.M))
 moods = set(re.findall(r"^    (\w+): \['", src.split("const MOODS")[1], re.M))
-def best(im, fx, fy, moving):
-    """글을 얹기 좋은 자리. 4:5로 자른 그림을 위·가운데·아래로 나눠 가장 잔잔하고 얼굴(초점)에서 먼 곳.
-    움직임이 큰 그림에 큰 글을 한가운데 얹으면 반응이 떨어진다(Farace 외, Journal of Marketing 2026) → 가운데를 피한다."""
-    w, h = im.size; k = max(4 / w, 5 / h); sw, sh = 4 / k, 5 / k
-    sx = min(max(w * fx / 100 - sw / 2, 0), w - sw); sy = min(max(h * fy / 100 - sh / 2, 0), h - sh)
-    g = im.convert("L").crop((int(sx), int(sy), int(sx + sw), int(sy + sh))).resize((40, 50)); px = g.tobytes(); face = (h * fy / 100 - sy) / sh
-    cost = {}
-    for name, a, b, c in (("top", 5, 17, .22), ("mid", 19, 31, .5), ("bot", 34, 46, .8)):
-        edge = [abs(px[y * 40 + x] - px[y * 40 + x + 1]) + abs(px[y * 40 + x] - px[y * 40 + x + 40]) for y in range(a, b) for x in range(4, 36)]
-        cost[name] = sum(edge) / len(edge) + max(0, .3 - abs(c - face)) * 60 + (12 if name == "mid" and moving else 0) + (3 if name == "top" else 0)
-    return min(cost, key=cost.get)
-
-
-def detail(im):
-    """그림이 얼마나 복잡한가 0~1 (윤곽의 양). 중간쯤일 때 반응이 가장 높았다(Overgoor 외 2022, 인스타그램 이미지 약 14만 8천 장)."""
-    px = im.convert("L").resize((64, 64)).tobytes()
-    e = [abs(px[y * 64 + x] - px[y * 64 + x + 1]) + abs(px[y * 64 + x] - px[y * 64 + x + 64]) for y in range(63) for x in range(63)]
-    return round(min(1, sum(e) / len(e) / 50), 2)
 
 
 out = []
@@ -77,13 +59,12 @@ for line in open(os.path.join(HERE, "tags.tsv"), encoding="utf-8"):
     im = Image.open(path)
     ow = int(size.split("x")[0])
     # 원본보다 큰 크기는 요청할 수 없다. 표준 크기 중 원본보다 작은 가장 큰 것, 없으면 원본
-    big = next((w for w in (1280, 960, 500) if w < ow), 0)
+    big = next((w for w in (1920, 1280, 960, 500) if w < ow), 0)
     n = name.replace(" ", "_"); h = hashlib.md5(n.encode()).hexdigest()
     url = thumb(name, big) if big else f"https://upload.wikimedia.org/wikipedia/commons/{h[0]}/{h[:2]}/{urllib.parse.quote(n)}"
-    p = dict(id=pid, f=name, a=author, l=lic, n=title, k=kind[0], u=url, w=im.width, h=im.height, t=t, m=m, c=tone(im), q=detail(im), x=int(x), y=int(y), b=best(im, int(x), int(y), bool({"run", "gym", "fight", "ball"} & set(t))))
+    p = dict(id=pid, f=name, a=author, l=lic, n=title, k=kind[0], u=url, w=im.width, h=im.height, bw=big or ow, t=t, m=m, c=tone(im))
     for flag in kind[1:]:
-        if flag[0] == "z":   # z150 = 처음부터 1.5배로 확대 (액자·흰 모서리 빼기)
-            p["z"] = int(flag[1:]) / 100
+        if flag[0] == "z":
             continue
         p[{"f": "fun", "e": "eye", "x": "face"}[flag]] = 1
     out.append(p)
