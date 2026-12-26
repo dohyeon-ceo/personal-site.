@@ -75,6 +75,9 @@ for line in open(os.path.join(HERE, "tags.tsv"), encoding="utf-8"):
     url = thumb(name, big) if big else f"https://upload.wikimedia.org/wikipedia/commons/{h[0]}/{h[:2]}/{urllib.parse.quote(n)}"
     p = dict(id=pid, f=name, a=author, l=lic, n=title, k=kind[0], u=url, w=im.width, h=im.height, t=t, m=m, c=tone(im), x=int(x), y=int(y), b=best(im, int(x), int(y), bool({"run", "gym", "fight", "ball"} & set(t))))
     for flag in kind[1:]:
+        if flag[0] == "z":   # z150 = 처음부터 1.5배로 확대 (액자·흰 모서리 빼기)
+            p["z"] = int(flag[1:]) / 100
+            continue
         p[{"f": "fun", "e": "eye"}[flag]] = 1
     out.append(p)
 assert len({p["id"] for p in out}) == len(out), "같은 사진이 두 번 들어감"

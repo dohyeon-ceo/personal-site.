@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>한 줄 게시물</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=East+Sea+Dokdo&family=Gowun+Batang:wght@700&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <script>
   // PC 버전 보기: 저장된 선택이 있으면 그것을, 없으면 화면 폭으로
   var pcSaved = null; try { pcSaved = localStorage.getItem('photoset.pc'); } catch (e) {}
@@ -28,8 +28,10 @@
   #text { min-height: 100px; field-sizing: content; max-height: 240px; }
   .under { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; color: var(--sub); }
   .txt { min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  #ideas { display: flex; gap: 6px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 2px; scrollbar-width: none; } #ideas button { flex: 0 0 auto; max-width: 210px; min-height: 58px; padding: 8px 12px; text-align: left; background: var(--fill); border-radius: 8px; font-size: 14px; line-height: 1.4; } #ideas b { display: block; font-size: 12px; font-weight: 500; color: var(--accent); } #ideas span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #own { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; } #own button { flex: 0 0 auto; height: 60px; padding: 0 18px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; } #own .ph { width: 48px; padding: 0; overflow: hidden; position: relative; border: 0; } #own img { width: 100%; height: 100%; object-fit: cover; display: block; } #own .ph::after { content: '×'; position: absolute; top: 0; right: 0; width: 18px; background: rgba(0,0,0,.7); color: #fff; font-size: 13px; line-height: 18px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 8px; margin-top: 6px; }
+  #cat { margin-bottom: 12px; } #cat button { flex: 1; min-width: 0; }
   .grid button { text-align: left; font-size: 13px; color: var(--sub); min-width: 0; }
   canvas { display: block; width: 100%; aspect-ratio: 4/5; background: #000; }
   .grid canvas { margin-bottom: 5px; outline: 1px solid var(--line); }
@@ -48,6 +50,7 @@
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; }
   .seg { display: flex; background: var(--fill); border-radius: 8px; padding: 3px; } .seg button { min-width: 52px; min-height: 38px; padding: 0 10px; border-radius: 6px; color: var(--sub); } .seg button[aria-pressed=true] { background: var(--text); color: var(--bg); font-weight: 700; }
   input[type=range] { flex: 1; max-width: 230px; height: 38px; accent-color: var(--accent); }
+  #face { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 8px; padding: 0 16px 4px; } #face button { flex: 0 0 132px; height: 74px; padding: 8px 10px; background: var(--fill); border: 2px solid transparent; border-radius: 8px; text-align: left; overflow: hidden; } #face button[aria-pressed=true] { border-color: var(--accent); } #face b { display: block; font-size: 21px; font-weight: inherit; line-height: 1.35; white-space: nowrap; } #face span { font: 400 12px "Noto Sans KR", sans-serif; color: var(--sub); pointer-events: none; } #face b { pointer-events: none; }
   .cred { font-size: 13px; color: var(--sub); margin: 0; padding: 0; list-style: none; } .cred li { padding: 3px 0; } .cred a, footer a { color: inherit; }
   #toast { position: fixed; inset: auto 16px 24px; margin: auto; max-width: 420px; padding: 12px 16px; border: 0; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 14px; text-align: center; }
   #toast:not(:popover-open) { display: none; }
@@ -62,9 +65,11 @@
   <div id="top">
     <h1>글을 쓰면<br>게시물이 돼요</h1>
     <textarea id="text" aria-label="게시물에 들어갈 글" placeholder="올릴 글을 여기에"></textarea>
+    <div id="ideas" aria-label="요즘 글귀"></div>
     <div class="under"><span id="read"></span><button class="txt" id="again">그림 바꾸기</button></div>
     <div id="own"><button id="addOwn">내 사진 넣기</button></div>
   </div>
+  <div class="seg" id="cat"><button data-c="" aria-pressed="true">전체</button><button data-c="cover">표지</button><button data-c="line">글귀</button><button data-c="fun">짤</button><button data-c="list">정리</button></div>
   <div class="grid" id="grid"></div>
   <footer>
     <p>그림 <span id="total"></span>장은 저작권이 끝났거나(퍼블릭 도메인) 자유롭게 쓰라고 공개된(CC0) 것만 골랐어요. 만든 이와 출처는 그림마다 적혀 있어요.</p>
@@ -84,7 +89,7 @@
       <input type="file" id="file" accept="image/*" multiple hidden>
       <div class="row" id="rowPos"><span>글 자리</span><div class="seg" id="pos"><button data-v="top">위</button><button data-v="mid">가운데</button><button data-v="bot">아래</button></div></div>
       <div class="row"><span>글 크기</span><div class="seg" id="size"><button data-v="s">작게</button><button data-v="m">보통</button><button data-v="l">크게</button></div></div>
-      <div class="row" id="rowFace"><span>글씨체</span><div class="seg" id="face"><button data-v="sans">고딕</button><button data-v="serif">명조</button><button data-v="fat">굵게</button></div></div>
+      <div id="rowFace"><h2>글씨체</h2><div id="face"></div></div>
       <div class="row" id="rowDeco"><span>글 바탕</span><div class="seg" id="deco"><button data-v="none">없음</button><button data-v="box">형광펜</button></div></div>
       <div class="row" id="rowColor"><span>글자색</span><div class="seg" id="color"><button data-v="#fff">흰색</button><button data-v="#ffe45c">노랑</button><button data-v="#ff4b3e">빨강</button><button data-v="#111">검정</button></div></div>
       <div class="row picOnly"><span>사진 느낌</span><div class="seg" id="tone"><button data-v="none">원래</button><button data-v="gray">흑백</button><button data-v="film">필름</button><button data-v="flash">디카</button></div></div>
@@ -96,6 +101,7 @@
 </dialog>
 <div id="toast" role="status" popover="manual"></div>
 <script src="photos.js"></script>
+<script src="lines.js"></script>
 <script src="match.js"></script>
 <script src="cards.js"></script>
 <script>
@@ -115,7 +121,7 @@ const bigImg = p => p.mine ? img(p) : getImg(p.u, true).catch(() => { lowRes = t
 
 /* ---- 틀마다 어울리는 그림 종류. k: photo 사진 · art 명화 · film 무성영화 · comic 만화·판화 / f: 웃긴 것 / e: 시선 끄는 것 ---- */
 const LIKE = {
-  dark: { photo: 1.2, film: .1, f: -1.6, e: .3 }, mark: { photo: .6, film: .7, art: .3, e: .5 }, post: { photo: .6, f: -.8 }, list: { photo: .9, f: -1.2 }, cover: { photo: .9, e: .7, f: -.6 }, joke: { film: .8, photo: .4, f: .7, e: .7 }, page: { photo: 1.2, f: -.8 }, noti: { photo: 1.1, film: .3, f: -1, e: .2 }, four: { photo: .9, f: -1.2 },
+  dark: { photo: 1.2, film: .1, f: -1.6, e: .3 }, mark: { photo: .6, film: .7, art: .3, e: .5 }, post: { photo: .6, f: -.8 }, list: { photo: .9, f: -1.2 }, soft: { photo: 1.3, f: -1.4 }, poster: { photo: 1, e: .4, f: -.6 }, say: { photo: .8, e: .5, f: .3 }, bar: { photo: .5, f: 1, e: .5 }, duo: { photo: 1, e: .5, f: -.3 }, inset: { photo: .3, f: 1.2, e: .3 }, pair: { photo: 1, f: -.6 }, cover: { photo: .9, e: .7, f: -.6 }, joke: { film: .8, photo: .4, f: .7, e: .7 }, page: { photo: 1.2, f: -.8 }, noti: { photo: 1.1, film: .3, f: -1, e: .2 }, four: { photo: .9, f: -1.2 },
   quote: { art: 1.6, f: -1.8, e: .2 }, title: { comic: .3, film: .4, e: .9, f: -.4 }, face: { f: 1.9, film: .5, comic: .3, e: .2 },
   talk: { talk: 2 }, two: { film: .3, photo: .4, f: -.3, e: .3 },
 };
@@ -126,7 +132,7 @@ function bias(id, found) {
 }
 // 같은 글이면 같은 결과가 나오게 글자에서 난수를 만든다. '그림 바꾸기'를 누르면 nonce가 바뀐다
 function rng(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
-const usedAll = new Map(), AUTO = ['dark', 'quote', 'mark', 'title', 'noti'];
+const usedAll = new Map(), AUTO = ['soft', 'dark', 'quote', 'mark', 'title', 'noti'];
 // 글 자리: 그림에서 가장 잔잔한 곳(build.py의 best). 내 그림이면 틀의 기본 자리
 const autoPos = (id, ps) => AUTO.includes(id) && ps[0]?.b ? (id === 'title' && ps[0].b === 'mid' ? 'bot' : ps[0].b) : '';
 function choose(id, text, n, ban, seen) {
@@ -145,29 +151,45 @@ function slides(id, text) {
   });
 }
 // 그림 자리: 손으로 옮긴 값이 있으면 그것, 없으면 그림마다 정해 둔 초점. 명화는 액자 테두리가 안 보이게 조금 확대
-const view = (s, i) => (s.v && s.v[i]) || [s.ps[i]?.x ?? 50, s.ps[i]?.y ?? 50, s.ps[i]?.k === 'art' ? 1.07 : 1];
+const view = (s, i) => (s.v && s.v[i]) || [s.ps[i]?.x ?? 50, s.ps[i]?.y ?? 50, s.ps[i]?.z || (s.ps[i]?.k === 'art' ? 1.07 : 1)];
 // 내 사진은 물건·사람이 잘 보이게 흑백으로 바꾸지 않고 덜 어둡게 한다
 const opt = (s, o) => ({ i: s.i, total: s.total, ...(s.ps.some(p => p.mine) ? { tone: 'none', dim: Math.min(.3, T[s.id].dim || 0) } : {}), text: s.text, name: load('name', ''), focus: s.ps.map((p, i) => view(s, i)), dx: s.dx, dy: s.dy, ...o, pos: o.pos || s.pos });
 async function paint(cv, id, s, o, scale, big) { const im = await Promise.all(s.ps.map(big ? bigImg : img)); Cards.draw(cv, id, im, opt(s, o), scale); }
 
 /* ---- 목록 ---- */
-const ORDER = ['cover', 'joke', 'page', 'dark', 'face', 'mark', 'quote', 'title', 'noti', 'list', 'two', 'post', 'four', 'talk', 'paper', 'black'];
+const ORDER = ['cover', 'say', 'poster', 'soft', 'dark', 'joke', 'face', 'inset', 'cal', 'bar', 'quote', 'duo', 'noti', 'page', 'mark', 'two', 'list', 'title', 'post', 'pair', 'four', 'talk', 'paper', 'black'];
+let cat = '';
 $('grid').innerHTML = ORDER.map(id => `<button data-t="${id}"><canvas></canvas><span></span></button>`).join('');
 let sets = {};
 function refresh() {
   const text = $('text').value.trim(); keep('text', $('text').value); usedAll.clear();
   // 글 모양에 맞는 틀을 맨 앞으로: 여러 줄이면 번호 정리, '이름: 말' 두 개면 위아래 두 칸, 길면 글 카드
-  const lines = text.split('\n').filter(l => l.trim()), para = /\n\s*\n/.test(text), top = !text || para ? '' : lines.length >= 5 ? 'list' : lines.filter(l => /^[^:]{1,12}:\s/.test(l)).length === 2 ? 'two' : text.length > 90 ? 'post' : '';
+  const lines = text.split('\n').filter(l => l.trim()), para = /\n\s*\n/.test(text), top = !text || para ? '' : /\d{1,2}\s*월/.test(lines[0]) && /^[\d~\-,일\s]+:/m.test(text) ? 'cal' : lines.length >= 5 ? 'list' : lines.filter(l => /^[^:\d]{1,12}:\s/.test(l)).length === 2 ? 'two' : text.length > 90 ? 'post' : '';
   for (const id of ORDER) {
     const s = sets[id] = slides(id, text || T[id].sample), b = $('grid').querySelector(`[data-t=${id}]`);
     s.forEach(x => x.ps.forEach(p => usedAll.set(p.id, .9)));   // 카드끼리 같은 그림이 겹치지 않게
-    b.style.order = id === top ? -1 : 0; b.hidden = !!text && (id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
+    b.style.order = id === top ? -1 : 0; b.hidden = (cat && T[id].cat !== cat) || !!text && (id === 'cal' ? !/\d{1,2}\s*월/.test(lines[0]) || !/^[\d~\-,일\s]+:/m.test(text) : id === 'duo' ? para || lines.length !== 2 : ['bar', 'say', 'inset'].includes(id) ? !para && lines.length > 4 : id === 'poster' ? [...lines[0]].length > 12 : id === 'list' ? lines.length < 3 : id === 'page' ? para || lines.length < 2 : id === 'joke' ? para || lines.length > 4 : (id === 'two' || id === 'talk') && !Cards.halves(text)[1]); b.lastChild.textContent = T[id].name + (s.length > 1 ? ` · ${s.length}장` : ''); b.setAttribute('aria-label', T[id].name + ' 고치고 저장하기');
     paint(b.firstChild, id, s[0], {}, .5).catch(() => {});
   }
   const f = text ? Match.read(text) : []; $('read').textContent = !text ? '예시예요. 글을 쓰면 바뀌어요' : f.length ? '읽은 느낌: ' + f.slice(0, 4).map(x => x.name).join(', ') : '빈 줄로 나누면 여러 장이 돼요';
 }
+/* ---- 요즘 글귀: 철에 맞는 것 → 요즘 많이 찾는 말 → 늘 쓰는 것(날마다 순서가 바뀜) ---- */
+let ideas = [];
+function showIdeas(hot) {
+  const d = new Date(), md = String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'), r = rng('글귀' + d.toDateString());
+  const on = ([a, b]) => a && (a <= b ? md >= a && md <= b : md >= a || md <= b), mix = l => l.map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  ideas = [...mix(LINES.list.filter(on)), ...hot.slice(0, 8).map(w => ['', '', '요즘 많이 찾는 말', w, 1]), ...mix(LINES.list.filter(x => !x[0]))];
+  $('ideas').innerHTML = ideas.map((x, i) => `<button data-i="${i}"><b>${esc(x[2])}</b><span>${esc(x[3].replace(/\*/g, '').replace(/\n+/g, ' '))}</span></button>`).join('');
+}
+$('ideas').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const x = ideas[b.dataset.i];
+  $('text').value = x[4] ? `요즘 다들 찾는\n${x[3]}` : x[3]; refresh(); later(); if (x[4]) { $('text').focus(); }
+};
+showIdeas([]); fetch('trend.json').then(r => r.json()).then(t => { if (t.hot.length && Date.now() - Date.parse(t.date) < 8 * 864e5) showIdeas(t.hot); }).catch(() => {});
 let timer; $('text').oninput = () => { clearTimeout(timer); timer = setTimeout(refresh, 400); };
 $('again').onclick = () => { nonce++; refresh(); };
+
+$('cat').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; $('cat').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); };
 
 /* ---- 고치기 ---- */
 let cur, at = 0, slot = 0, style = {}, mine = [], ready = null;
@@ -176,19 +198,19 @@ $('grid').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 function open() {
   const t = T[cur.id]; $('name').value = load('name', '');
   $('picBox').hidden = !t.n; $('credBox').hidden = !t.n; document.querySelectorAll('.picOnly').forEach(r => r.hidden = !t.n);
-  $('rowPos').hidden = !['dark', 'quote', 'title', 'noti', 'black', 'paper', 'mark', 'post', 'cover', 'joke'].includes(cur.id);
+  $('rowPos').hidden = !['soft', 'dark', 'quote', 'title', 'noti', 'black', 'paper', 'mark', 'post', 'cover', 'joke', 'poster', 'say', 'bar', 'duo'].includes(cur.id);
   $('rowFace').hidden = cur.id === 'noti'; $('rowColor').hidden = $('rowDeco').hidden = ['noti', 'face', 'post'].includes(cur.id);
   $('how').textContent = !t.n ? '글을 끌어서 옮겨요' : Cards.MOVE.includes(cur.id) ? '글과 사진을 끌어서 옮기고, 두 손가락으로 사진을 키워요' : '사진을 끌어서 옮기고, 두 손가락으로 키워요';
   $('strip').hidden = cur.list.length < 2;
   $('dlg').showModal(); $('dlg').scrollTop = 0; pickSlide(0);
 }
-function pickSlide(i) { at = i; slot = 0; $('edit').value = S().text; pics(); render(true); }
+function pickSlide(i) { at = i; slot = 0; $('edit').value = S().text; faces(); pics(); render(true); }
 function render(all) {
   ready = null; const t = T[cur.id];
   paint($('big'), cur.id, S(), style, .7);
   $('save').textContent = cur.list.length > 1 ? `${cur.list.length}장 모두 저장` : '저장';
   const on = (box, v) => $(box).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
-  on('pos', style.pos || S().pos || (['title', 'mark', 'cover', 'joke'].includes(cur.id) ? 'bot' : 'mid')); on('deco', style.deco || t.deco || 'none'); on('size', style.size || 'm'); on('face', style.face); on('color', style.color); { const d = opt(S(), style); on('tone', d.tone ?? (t.gray ? 'gray' : 'none')); $('dim').value = (d.dim ?? t.dim ?? 0) * 100; }
+  on('pos', style.pos || S().pos || (['title', 'soft', 'mark', 'cover', 'joke', 'say', 'bar', 'duo'].includes(cur.id) ? 'bot' : cur.id === 'poster' ? 'top' : 'mid')); on('deco', style.deco || t.deco || 'none'); on('size', style.size || 'm'); on('face', style.face); on('color', style.color); { const d = opt(S(), style); on('tone', d.tone ?? t.tone ?? (t.gray ? 'gray' : 'none')); $('dim').value = (d.dim ?? t.dim ?? 0) * 100; }
   if (cur.list.length > 1) {
     if (all) $('strip').innerHTML = cur.list.map((_, i) => `<button data-i="${i}" aria-label="${i + 1}번째 장" aria-pressed="${i === at}"><canvas></canvas></button>`).join('');
     $('strip').querySelectorAll('canvas').forEach((c, i) => paint(c, cur.id, cur.list[i], style, .12));
@@ -205,8 +227,8 @@ function pics() {
 $('strip').onclick = e => { const b = e.target.closest('button'); if (b) pickSlide(+b.dataset.i); };
 $('slot').onclick = e => { if (e.target.dataset.i) { slot = +e.target.dataset.i; pics(); } };
 $('pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add) return $('file').click(); if (S().v) delete S().v[slot]; S().ps[slot] = [...mine, ...PHOTOS].find(p => p.id === b.dataset.p); S().pos = autoPos(cur.id, S().ps); $('pics').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
-$('edit').oninput = () => { S().text = $('edit').value; render(); };
-for (const k of ['pos', 'size', 'tone', 'face', 'color', 'deco']) $(k).onclick = e => { const v = e.target.dataset.v; if (v) { if (k === 'pos') cur.list.forEach(s => { s.dx = s.dy = 0; }); style[k] = v; render(); } };
+$('edit').oninput = () => { S().text = $('edit').value; render(); clearTimeout(faces.t); faces.t = setTimeout(faces, 600); };
+for (const k of ['pos', 'size', 'tone', 'face', 'color', 'deco']) $(k).onclick = e => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { if (k === 'pos') cur.list.forEach(s => { s.dx = s.dy = 0; }); style[k] = v; render(); if (k === 'face') later(0); } };
 /* ---- 손으로 꾸미기: 글 위에서 끌면 글이, 사진 위에서 끌면 사진이 움직인다. 두 손가락(PC는 휠)은 사진 크기 ---- */
 const pts = new Map(); let grab = null, busy = false;
 const xy = e => { const r = $('big').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * Cards.W, (e.clientY - r.top) / r.height * Cards.H]; };
@@ -217,7 +239,7 @@ async function movePic(i, dx, dy, zoom) {
   const fit = (v, d, cell, size) => { const half = cell / 2 / (size * k) * 100; return Math.min(100 - half, Math.max(half, Math.min(100 - half, Math.max(half, v)) - d / (size * k) * 100)); };
   (s.v ||= {})[i] = [fit(x, dx, w, im.naturalWidth), fit(y, dy, h, im.naturalHeight), z]; soon();
 }
-const cellAt = ([x, y]) => Cards.cells(cur.id, S().text, S().i).findIndex(([a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
+const cellAt = ([x, y]) => Cards.cells(cur.id, S().text, S().i).findLastIndex(([a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
 const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 let edge = [500, 850];
 $('big').onpointerdown = async e => {
@@ -237,6 +259,13 @@ $('big').onpointerup = $('big').onpointercancel = e => { pts.delete(e.pointerId)
 $('big').addEventListener('wheel', e => { const i = cellAt(xy(e)); if (i < 0) return; e.preventDefault(); movePic(i, 0, 0, Math.exp(-e.deltaY / 500)); }, { passive: false });
 $('dim').oninput = () => { style.dim = $('dim').value / 100; render(); };
 $('name').oninput = () => { keep('name', $('name').value.trim()); render(); };
+// 글씨체 목록은 내 글의 첫 줄을 그 글씨체로 보여준다. 글꼴 파일은 고치기 창을 처음 열 때 받는다
+const FACE_CSS = 'https://fonts.googleapis.com/css2?family=Song+Myung&family=Hahmlet:wght@600&family=Do+Hyeon&family=Jua&family=Bagel+Fat+One&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Nanum+Brush+Script&family=Gaegu:wght@700&family=Gugi&family=Black+And+White+Picture&display=swap';
+function faces() {
+  if (!$('faceCss')) { const l = document.createElement('link'); l.id = 'faceCss'; l.rel = 'stylesheet'; l.href = FACE_CSS; l.onload = () => later(); document.head.append(l); }
+  const t = (S().text.replace(/\*/g, '').split('\n').find(x => x.trim()) || '가나다라').trim().slice(0, 14);
+  $('face').innerHTML = Object.entries(Cards.FACES).map(([k, [n, f, w]]) => `<button data-v="${k}" aria-pressed="${style.face === k}"><b style='font-family:${f};font-weight:${w || 700}'>${esc(t)}</b><span>${n}</span></button>`).join('');
+}
 $('dx').onclick = () => $('dlg').close(); $('dlg').onclose = () => refreshNames();
 let lastName = load('name', ''); function refreshNames() { if (load('name', '') !== lastName) { lastName = load('name', ''); refresh(); } }
 $('copy').onclick = async () => { const t = '그림: ' + [...new Set(cur.list.flatMap(s => s.ps))].filter(p => !p.mine).map(p => `${p.n || '사진'} (${p.a}, ${p.l})`).join(', ') + ' / Wikimedia Commons'; try { await navigator.clipboard.writeText(t); toast('출처를 복사했어요'); } catch (e) { prompt('길게 눌러 복사하세요', t); } };
@@ -292,8 +321,8 @@ $('pc').textContent = PC ? '모바일 버전으로 보기' : 'PC 버전으로 �
 $('pc').onclick = () => { try { localStorage.setItem('photoset.pc', PC ? '0' : '1'); } catch (e) {} location.reload(); };
 $('total').textContent = PHOTOS.length; $('text').value = load('text', ''); refresh();
 // 웹 글꼴은 쓰인 글자 조각만 늦게 온다. 도착할 때마다 카드를 다시 그린다
-const wantFonts = () => { const t = ($('text').value || '') + ORDER.map(i => T[i].sample).join('') + load('name', '') + (cur ? cur.list.map(s => s.text).join('') : ''); return Promise.all(['700 40px "Nanum Myeongjo"', '400 40px "Black Han Sans"', '400 40px "Noto Sans KR"', '500 40px "Noto Sans KR"', '700 40px "Noto Sans KR"', '900 40px "Noto Sans KR"'].map(f => document.fonts.load(f, t).catch(() => {}))); };
-let ft; const later = () => { clearTimeout(ft); ft = setTimeout(() => wantFonts().then(() => { if ($('dlg').open) render(); else refresh(); }), 500); };
+const wantFonts = () => { const t = ($('text').value || '') + ORDER.map(i => T[i].sample).join('') + load('name', '') + (cur ? cur.list.map(s => s.text).join('') : ''); return Promise.all([...(style.face ? [`${Cards.FACES[style.face][2] || 700} 40px ${Cards.FACES[style.face][1].split(',')[0]}`] : []), '700 40px "Nanum Myeongjo"', '400 40px "Black Han Sans"', '400 40px "East Sea Dokdo"', '700 40px "Gowun Batang"', '400 40px "Noto Sans KR"', '500 40px "Noto Sans KR"', '700 40px "Noto Sans KR"', '900 40px "Noto Sans KR"'].map(f => document.fonts.load(f, t).catch(() => {}))); };
+let ft; const later = wait => { clearTimeout(ft); ft = setTimeout(() => wantFonts().then(() => { if ($('dlg').open) render(); else refresh(); }), wait === 0 ? 0 : 500); };
 later(); $('text').addEventListener('input', later); $('edit').addEventListener('input', later); $('name').addEventListener('input', later);
 </script>
 </body>
