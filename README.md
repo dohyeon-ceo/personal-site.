@@ -6,6 +6,8 @@
 | 폴더 | 내용 |
 |---|---|
 | [`stock-dashboard/`](stock-dashboard/) | **FIT (Find Top)** — 미국 S&P 500 기업의 PER·성장률을 분야별로 비교하는 대시보드 (모바일 중심, 매일 자동 갱신) |
+| [`road-sns/`](road-sns/) | **길 위의 시간** — 길에서 찍은 사진과 경로, 사람들의 마음을 나누는 SNS 시제품 |
+| [`photo-set/`](photo-set/) | **한 줄 사진** — 한 줄만 쓰면 어울리는 무료 사진을 찾아 바로 다운로드 |
 | [`youtube-script/`](youtube-script/) | **유튜브 스크립트 추출기** — 유튜브 주소를 넣으면 자막을 텍스트로 정리해 복사·저장 (개인용) |
 
 ## 배포 (GitHub Pages)
