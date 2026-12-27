@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<!-- Google 태그 (방문 측정: Google 애널리틱스 'FIT' 웹 스트림). 바꾸거나 빼면 이용 안내의 '개인정보' 항목도 함께 고친다 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=GTM-WM4PPP8L"></script>
+<!-- Google 애널리틱스 (방문 측정, 측정 ID G-SX0RH77111 = dohyeon-ceo.github.io 웹 스트림). 바꾸거나 빼면 이용 안내의 '개인정보' 항목도 함께 고친다.
+     화면을 새로 불러오지 않고 바꾸는 사이트라 자동 페이지뷰는 끄고, route()에서 화면마다 page_view를 보낸다 (trackView) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SX0RH77111"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  gtag('config', 'G-SX0RH77111', { send_page_view: false });
 </script>
 <meta charset="utf-8">
 <meta name="viewport" id="vp" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -727,6 +729,19 @@ function route() {
   else if (a === "compare") pageCompare(b || "");
   else pageHome();
   renderTabs(a || "");
+  trackView(h);
+}
+// 화면마다 방문 기록: 주소의 #/c/NVDA 같은 부분을 가상 경로로 붙여 보낸다 → GA '페이지 경로'에 /stock-dashboard/c/NVDA로 쌓임
+let lastView = null;
+function trackView(h) {
+  if (typeof gtag !== "function" || h === lastView) return;
+  lastView = h;
+  const base = location.pathname.replace(/\/$/, "");
+  const name = (document.querySelector("#topbar h1")?.textContent || "").trim();
+  gtag("event", "page_view", {
+    page_location: location.origin + base + (h === "/" ? "/" : h),
+    page_title: "FIT" + (name ? " · " + name : h === "/" ? " · 홈" : " · " + h),
+  });
 }
 const go = (h) => { location.hash = h; };
 function setTop(title, back) {
