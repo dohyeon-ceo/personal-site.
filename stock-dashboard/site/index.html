@@ -311,6 +311,9 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .peer .sc { font-weight: 700; min-width: 34px; text-align: right; }
 
 /* 조건 필터 · 직접 비교 · 관심 변화 */
+.preset-row { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
+.preset-row button { border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--text-2); padding:7px 11px; font-size:12.5px; font-weight:650; cursor:pointer; }
+.preset-row button.on { background:var(--text); color:var(--surface); border-color:var(--text); }
 .filters { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; padding:12px; margin-bottom:10px; }
 [data-mode=pc] .filters { grid-template-columns:repeat(4,1fr) auto; align-items:end; }
 .filters label { display:grid; gap:4px; font-size:12px; color:var(--text-2); font-weight:600; }
@@ -380,6 +383,7 @@ footer .modebtn { display: inline-block; margin-bottom: 10px; padding: 8px 16px;
       <dt>성장성 · 경쟁력</dt><dd>기업 상세의 참고 지표(비교 점수에는 안 들어가요). 분기별 매출 성장(작년 같은 분기 대비, 빨라지는지·느려지는지), 매출총이익률(원가를 빼고 남는 비율 — 가격 결정력), 업종 매출 점유율(이 사이트의 같은 세부분야 기업 매출 중 몫), 수주잔고(계약됐지만 아직 매출이 안 된 금액), 연구개발 비중.</dd>
       <dt>점수 추이</dt><dd>기업을 누르면 나오는 분기별 그래프. 각 분기 말의 주가와 그때까지 최근 4분기 실적으로, 그 분기의 같은 업종 기업들 사이에서 점수를 다시 매긴 값이에요. 점수 근거의 항목(PER 등)을 누르면 항목별 추이도 볼 수 있어요.</dd>
       <dt>데이터 신뢰</dt><dd>재무 기준일이 얼마나 최근인지, 비교 점수에 쓰인 지표가 몇 개인지, 같은 시기 비교 기업이 몇 곳인지를 함께 보여줘요. “낮음”이면 점수보다 공시 원문을 먼저 확인하세요.</dd>
+      <dt>프리셋·공유 링크</dt><dd>자주 쓰는 조건은 프리셋으로 한 번에 적용하거나 내 프리셋으로 저장할 수 있어요. 공유 링크를 복사하면 현재 필터와 직접 비교 기업이 링크에 담겨 다른 기기에서도 같은 조건으로 열려요.</dd>
       <dt>조건 필터</dt><dd>분야·시가총액 목록에서 PER 상한, 매출 성장·영업이익률·비교 점수 하한으로 기업을 좁혀 볼 수 있어요. 값이 없는 기업은 조건을 켜면 제외돼요.</dd>
       <dt>직접 비교</dt><dd>기업 카드나 상세에서 “비교”를 눌러 최대 3곳까지 골라 핵심 숫자를 나란히 볼 수 있어요. 굵게 표시된 값은 그 항목에서 숫자상 앞선 값일 뿐, 투자 추천이 아니에요.</dd>
       <dt>관심 메모·백업</dt><dd>관심 종목마다 왜 지켜보는지 메모를 남길 수 있어요. 관심 목록·메모·직접 비교·필터는 백업 파일로 내려받아 다른 기기에서 불러올 수 있고, 불러오기는 기존 목록에 합쳐져요.</dd>
@@ -429,6 +433,40 @@ const store = {
 const watch = new Set(store.get("watch", []));
 const compareSet = new Set((store.get("compare", []) || []).slice(0, 3));
 ui.filters = Object.assign({ peMax:"", revGMin:"", opMMin:"", scoreMin:"" }, store.get("filters", {}));
+const FILTER_PRESETS = [
+  ["균형", { peMax:"25", revGMin:"0.1", opMMin:"0.1", scoreMin:"60" }],
+  ["고성장", { peMax:"", revGMin:"0.2", opMMin:"", scoreMin:"60" }],
+  ["고수익률", { peMax:"", revGMin:"", opMMin:"0.3", scoreMin:"70" }],
+  ["저PER", { peMax:"15", revGMin:"0", opMMin:"0.1", scoreMin:"60" }],
+];
+let customPresets = store.get("filterPresets", []) || [];
+const sameFilters = (a, b) => ["peMax","revGMin","opMMin","scoreMin"].every((k) => String(a?.[k] ?? "") === String(b?.[k] ?? ""));
+function shareUrl() {
+  const f = ui.filters, q = new URLSearchParams();
+  if (f.peMax) q.set("pe", f.peMax);
+  if (f.revGMin) q.set("rg", f.revGMin);
+  if (f.opMMin) q.set("om", f.opMMin);
+  if (f.scoreMin) q.set("sc", f.scoreMin);
+  if (compareSet.size) q.set("cmp", [...compareSet].join(","));
+  const hash = location.hash.split("?")[0] || "#/";
+  return `${location.origin}${location.pathname}${hash}${q.toString() ? "?" + q.toString() : ""}`;
+}
+let lastShareQuery = "";
+function applyShareQuery(hash) {
+  const query = hash.split("?")[1] || "";
+  if (!query || query === lastShareQuery) return;
+  lastShareQuery = query;
+  const q = new URLSearchParams(query);
+  if (["pe","rg","om","sc"].some((k) => q.has(k))) {
+    ui.filters = { peMax:q.get("pe") || "", revGMin:q.get("rg") || "", opMMin:q.get("om") || "", scoreMin:q.get("sc") || "" };
+    store.set("filters", ui.filters);
+  }
+  if (q.has("cmp")) {
+    compareSet.clear();
+    q.get("cmp").split(",").map((t) => t.trim().toUpperCase()).filter(Boolean).slice(0,3).forEach((t) => compareSet.add(t));
+    store.set("compare", [...compareSet]);
+  }
+}
 let watchSnap = store.get("watchSnap", null);
 let watchNotes = store.get("watchNotes", {}) || {};
 const noteHtml = (t) => `<div class="note-box box"><label for="note-${esc(t)}">관심 메모</label><textarea id="note-${esc(t)}" data-note="${esc(t)}" maxlength="500" placeholder="왜 지켜보는지, 확인할 숫자는 무엇인지 적어 두세요.">${esc(watchNotes[t] || "")}</textarea><div class="note-saved" data-note-saved="${esc(t)}">${watchNotes[t] ? "이 기기에 저장됨" : ""}</div></div>`;
@@ -448,7 +486,7 @@ function bindNotes(root=document) {
   });
 }
 function exportBackup() {
-  const data = { app:"FIT", version:1, exportedAt:new Date().toISOString(), watch:[...watch], watchNotes, compare:[...compareSet], filters:ui.filters };
+  const data = { app:"FIT", version:1, exportedAt:new Date().toISOString(), watch:[...watch], watchNotes, compare:[...compareSet], filters:ui.filters, filterPresets:customPresets };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -465,7 +503,8 @@ async function importBackup(file) {
   }
   if (Array.isArray(data.compare)) { compareSet.clear(); data.compare.slice(0,3).forEach((t) => { if (typeof t === "string") compareSet.add(t.toUpperCase()); }); }
   if (data.filters && typeof data.filters === "object") ui.filters = Object.assign({ peMax:"", revGMin:"", opMMin:"", scoreMin:"" }, data.filters);
-  store.set("watch", [...watch]); store.set("watchNotes", watchNotes); store.set("compare", [...compareSet]); store.set("filters", ui.filters);
+  if (Array.isArray(data.filterPresets)) customPresets = data.filterPresets.filter((pr) => pr?.name && pr?.filters).slice(-6);
+  store.set("watch", [...watch]); store.set("watchNotes", watchNotes); store.set("compare", [...compareSet]); store.set("filters", ui.filters); store.set("filterPresets", customPresets);
   if (watchSnap?.curr) { watchSnap.curr.items = currentWatchItems(); saveWatchSnap(); }
   renderTabs(); route();
 }
@@ -675,7 +714,8 @@ function prepare(rows) {
 // ---------------- 라우터 ----------------
 // #/  #/s/<섹터>[/<세부분야>]  #/cap[/<규모>]  #/c/<티커>  #/search  #/watch
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1) || "/");
+  applyShareQuery(location.hash);
+  const h = decodeURIComponent((location.hash.slice(1) || "/").split("?")[0]);
   const [, a, b, c] = h.split("/");
   hideTip();
   if (a === "s" && b) pageSector(b, c || "");
@@ -788,12 +828,14 @@ function compareHtml(rows, label, groupWord) {
     <div class="section-title">기회 지도 <span class="hint"><span style="color:var(--up);font-weight:600">초록 영역</span> = ${groupWord}보다 PER은 낮고 성장은 빠른 기업</span></div>
     <div class="box map" id="map"></div>
     <div class="section-title">기업 비교 <span class="hint" id="filterCount">${rows.length}개</span></div>
+    <div class="preset-row" id="presetRow"></div>
     <div class="filters box" aria-label="조건 필터">
       <label>PER 이하<select data-filter="peMax"><option value="">전체</option><option value="15">15 이하</option><option value="25">25 이하</option><option value="40">40 이하</option></select></label>
       <label>매출 성장 이상<select data-filter="revGMin"><option value="">전체</option><option value="0">0% 이상</option><option value="0.1">10% 이상</option><option value="0.2">20% 이상</option></select></label>
       <label>영업이익률 이상<select data-filter="opMMin"><option value="">전체</option><option value="0.1">10% 이상</option><option value="0.2">20% 이상</option><option value="0.3">30% 이상</option></select></label>
       <label>비교 점수 이상<select data-filter="scoreMin"><option value="">전체</option><option value="60">60점 이상</option><option value="70">70점 이상</option><option value="80">80점 이상</option></select></label>
       <button class="filter-reset" id="filterReset">초기화</button>
+      <button class="filter-reset" id="shareLink">공유 링크 복사</button>
     </div>
     <div class="chips" id="sorts" role="group" aria-label="정렬"></div>
     <div id="listBox"></div>`;
@@ -816,7 +858,33 @@ function bindCompare(rows, uiKey) {
     sel.onchange = () => { ui.filters[sel.dataset.filter] = sel.value; store.set("filters", ui.filters); draw(); };
   });
   const reset = $("#filterReset");
-  if (reset) reset.onclick = () => { ui.filters = { peMax:"", revGMin:"", opMMin:"", scoreMin:"" }; store.set("filters", ui.filters); document.querySelectorAll("[data-filter]").forEach((x)=>x.value=""); draw(); };
+  if (reset) reset.onclick = () => { ui.filters = { peMax:"", revGMin:"", opMMin:"", scoreMin:"" }; store.set("filters", ui.filters); document.querySelectorAll("[data-filter]").forEach((x)=>x.value=""); if (typeof renderPresets === "function") renderPresets(); draw(); };
+  const syncFilterUi = () => document.querySelectorAll("[data-filter]").forEach((x) => x.value = ui.filters[x.dataset.filter] ?? "");
+  const renderPresets = () => {
+    const row = $("#presetRow"); if (!row) return;
+    row.innerHTML = FILTER_PRESETS.map(([name, f], i) => `<button data-preset="${i}" class="${sameFilters(ui.filters, f) ? "on" : ""}">${name}</button>`).join("")
+      + customPresets.map((pr, i) => `<button data-custom-preset="${i}" class="${sameFilters(ui.filters, pr.filters) ? "on" : ""}">${esc(pr.name)}</button><button data-del-preset="${i}" aria-label="${esc(pr.name)} 프리셋 삭제">×</button>`).join("")
+      + `<button id="savePreset">＋ 내 프리셋 저장</button>`;
+    row.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => { ui.filters = { ...FILTER_PRESETS[Number(b.dataset.preset)][1] }; store.set("filters", ui.filters); syncFilterUi(); renderPresets(); draw(); });
+    row.querySelectorAll("[data-custom-preset]").forEach((b) => b.onclick = () => { ui.filters = { ...customPresets[Number(b.dataset.customPreset)].filters }; store.set("filters", ui.filters); syncFilterUi(); renderPresets(); draw(); });
+    row.querySelectorAll("[data-del-preset]").forEach((b) => b.onclick = () => { customPresets.splice(Number(b.dataset.delPreset), 1); store.set("filterPresets", customPresets); renderPresets(); });
+    const save = $("#savePreset");
+    if (save) save.onclick = () => {
+      const name = prompt("프리셋 이름을 적어 주세요.", "내 조건");
+      if (!name?.trim()) return;
+      customPresets = customPresets.filter((pr) => pr.name !== name.trim()).concat([{ name:name.trim().slice(0,20), filters:{ ...ui.filters } }]).slice(-6);
+      store.set("filterPresets", customPresets); renderPresets();
+    };
+  };
+  renderPresets();
+  document.querySelectorAll("[data-filter]").forEach((sel) => sel.addEventListener("change", renderPresets));
+  const share = $("#shareLink");
+  if (share) share.onclick = async () => {
+    const url = shareUrl();
+    try { await navigator.clipboard.writeText(url); share.textContent = "링크 복사됨 ✓"; }
+    catch { prompt("아래 링크를 복사해 주세요.", url); }
+    setTimeout(() => share.textContent = "공유 링크 복사", 1800);
+  };
   const draw = () => {
     const filtered = applyFilters(rows);
     const count = $("#filterCount"); if (count) count.textContent = filtered.length === rows.length ? `${rows.length}개` : `조건에 맞는 ${filtered.length}개 / 전체 ${rows.length}개`;
