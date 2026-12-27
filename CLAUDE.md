@@ -43,6 +43,7 @@
 - 참고 값: `hi52Pct` 52주 고점 대비(화면은 0~−50% 자에 −15/−25/−35 눈금과 점만, 판정·색·배지 금지), `peg` = PER ÷ (EPS 성장률×100), 성장률 상한 200%·결과 상한 5, EPS 성장 0 이하면 null (`pegRule`). PEG는 기본 점수에 없고 화면 토글(`pegOn`, 이 기기에만 저장)로 켜면 5번째 항목.
 - Yahoo 요청은 순차 + 간격을 두고, 429 응답에는 기다렸다 재시도한다. User-Agent나 호스트를 바꿔가며 제한을 우회하지 않는다.
 - 목록 조건 필터(PER·매출 성장·영업이익률·비교 점수), 기업 직접 비교(최대 3곳, `#/compare/<티커,티커>`), 관심 종목 변화(직전 데이터 업데이트와 주가·점수·PER 비교)는 브라우저 저장만 쓴다. 저장 키: `filters`, `compare`, `watchSnap`.
+- 데이터 신뢰 표시는 재무 기준일 경과, 점수 근거 지표 수, 같은 시기 비교 기업 수로 높음/보통/낮음을 정한다. 기준을 바꾸면 기업 카드·상세·직접 비교가 함께 바뀌는지 확인한다.
 - 로컬 실행: `python3 stock-dashboard/scripts/fetch_data.py --out stock-dashboard/site/data.json` 후 `python3 -m http.server -d stock-dashboard/site 8000`
 
 ## road-sns (길 위의 시간)
