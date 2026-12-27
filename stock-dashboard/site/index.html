@@ -310,6 +310,35 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-siz
 .peer.me { background: var(--accent-soft); }
 .peer .sc { font-weight: 700; min-width: 34px; text-align: right; }
 
+/* 조건 필터 · 직접 비교 · 관심 변화 */
+.filters { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; padding:12px; margin-bottom:10px; }
+[data-mode=pc] .filters { grid-template-columns:repeat(4,1fr) auto; align-items:end; }
+.filters label { display:grid; gap:4px; font-size:12px; color:var(--text-2); font-weight:600; }
+.filters select { width:100%; height:38px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text); padding:0 8px; font:inherit; font-size:14px; }
+.filter-reset { height:38px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); color:var(--text-2); padding:0 12px; cursor:pointer; }
+.cmpbtn { border:1px solid var(--border); background:var(--surface); color:var(--text-2); border-radius:999px; padding:5px 10px; font-size:12px; font-weight:650; cursor:pointer; white-space:nowrap; }
+.cmpbtn.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.card-actions { display:flex; justify-content:flex-end; margin-top:10px; }
+.compare-bar { position:fixed; left:12px; right:12px; bottom:calc(72px + env(safe-area-inset-bottom)); z-index:40; max-width:616px; margin:0 auto; padding:10px 12px; display:flex; align-items:center; gap:8px; box-shadow:0 8px 28px rgba(0,0,0,.18); }
+.compare-bar[hidden] { display:none; }
+.compare-bar .picked { flex:1; min-width:0; font-size:13px; color:var(--text-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.compare-bar button { border:0; border-radius:9px; padding:9px 12px; font-weight:700; cursor:pointer; }
+.compare-go { background:var(--accent); color:#fff; }
+.compare-go:disabled { opacity:.45; cursor:default; }
+.compare-clear { background:var(--surface-2); color:var(--text-2); }
+.direct-wrap { overflow-x:auto; }
+table.direct { width:100%; border-collapse:collapse; font-size:14px; min-width:520px; }
+table.direct th, table.direct td { padding:10px 12px; border-top:1px solid var(--border); text-align:right; white-space:nowrap; }
+table.direct th { border-top:0; background:var(--surface-2); }
+table.direct th:first-child, table.direct td:first-child { text-align:left; color:var(--text-2); position:sticky; left:0; background:var(--surface); }
+table.direct th:first-child { background:var(--surface-2); }
+table.direct td.best { font-weight:800; color:var(--accent); }
+.watch-changes { padding:12px 14px; margin:6px 0 12px; }
+.watch-changes h2 { font-size:15px; margin:0 0 4px; }
+.change-row { display:flex; gap:8px; align-items:baseline; padding:8px 0; border-top:1px solid var(--border); font-size:13px; }
+.change-row:first-of-type { border-top:0; }
+.change-row b { min-width:58px; }
+.change-row span { color:var(--text-2); }
 .tip { position: fixed; pointer-events: none; z-index: 100; background: var(--text); color: var(--surface); padding: 6px 9px; border-radius: 6px; font-size: 12px; white-space: nowrap; display: none; }
 .help { font-size: 13px; color: var(--text-2); padding: 4px 14px 12px; }
 .help summary { cursor: pointer; font-weight: 600; padding: 10px 0; color: var(--text); }
@@ -337,6 +366,9 @@ footer .modebtn { display: inline-block; margin-bottom: 10px; padding: 8px 16px;
       <dt>영업이익률</dt><dd>영업이익 ÷ 매출. 본업으로 얼마나 남기는지.</dd>
       <dt>성장성 · 경쟁력</dt><dd>기업 상세의 참고 지표(비교 점수에는 안 들어가요). 분기별 매출 성장(작년 같은 분기 대비, 빨라지는지·느려지는지), 매출총이익률(원가를 빼고 남는 비율 — 가격 결정력), 업종 매출 점유율(이 사이트의 같은 세부분야 기업 매출 중 몫), 수주잔고(계약됐지만 아직 매출이 안 된 금액), 연구개발 비중.</dd>
       <dt>점수 추이</dt><dd>기업을 누르면 나오는 분기별 그래프. 각 분기 말의 주가와 그때까지 최근 4분기 실적으로, 그 분기의 같은 업종 기업들 사이에서 점수를 다시 매긴 값이에요. 점수 근거의 항목(PER 등)을 누르면 항목별 추이도 볼 수 있어요.</dd>
+      <dt>조건 필터</dt><dd>분야·시가총액 목록에서 PER 상한, 매출 성장·영업이익률·비교 점수 하한으로 기업을 좁혀 볼 수 있어요. 값이 없는 기업은 조건을 켜면 제외돼요.</dd>
+      <dt>직접 비교</dt><dd>기업 카드나 상세에서 “비교”를 눌러 최대 3곳까지 골라 핵심 숫자를 나란히 볼 수 있어요. 굵게 표시된 값은 그 항목에서 숫자상 앞선 값일 뿐, 투자 추천이 아니에요.</dd>
+      <dt>관심 변화</dt><dd>관심 종목은 데이터가 새로 업데이트될 때 직전 업데이트 값과 비교해 주가·비교 점수·PER 변화를 보여줘요. 기준값은 이 기기의 브라우저에만 저장돼요.</dd>
       <dt>기회 지도</dt><dd>가로축 PER, 세로축 성장률. 점선은 업종 중앙값. <b>왼쪽 위(초록 영역)</b>가 "업종보다 싸면서 더 빨리 크는" 기업.</dd>
     </dl>
   </details>
@@ -348,6 +380,7 @@ footer .modebtn { display: inline-block; margin-bottom: 10px; padding: 8px 16px;
     투자 결정과 그 결과의 책임은 이용자 본인에게 있어요. <a href="#/terms">이용 안내 · 면책</a>
   </footer>
 </div>
+<div class="compare-bar box" id="compareBar" hidden></div>
 <nav class="tabbar"><div class="wrap" id="tabbar"></div></nav>
 <div class="tip" id="tip"></div>
 <div class="notice-bg" id="notice" hidden>
@@ -379,6 +412,19 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 불가 환경: 이번 방문 동안만 유지 */ } },
 };
 const watch = new Set(store.get("watch", []));
+const compareSet = new Set((store.get("compare", []) || []).slice(0, 3));
+ui.filters = Object.assign({ peMax:"", revGMin:"", opMMin:"", scoreMin:"" }, store.get("filters", {}));
+let watchSnap = store.get("watchSnap", null);
+const snapItem = (r) => r ? { price:r.price ?? null, score:r.score ?? null, pe:r.pe ?? null } : null;
+function currentWatchItems() { const o={}; watch.forEach((t)=>{ if(BY_T[t]) o[t]=snapItem(BY_T[t]); }); return o; }
+function saveWatchSnap() { store.set("watchSnap", watchSnap); }
+function initWatchSnap(updated) {
+  const items = currentWatchItems();
+  if (!watchSnap || !watchSnap.curr) watchSnap = { prev:null, curr:{ updated, items } };
+  else if (watchSnap.curr.updated !== updated) watchSnap = { prev:watchSnap.curr, curr:{ updated, items } };
+  else watchSnap.curr.items = items;
+  saveWatchSnap();
+}
 
 // ---------------- 지수 선택 (휴대폰에 저장) ----------------
 // 지수는 "보여줄 기업"만 고른다. 비교 점수는 지수와 상관없이 같은 업종의 모든 기업 안에서 계산해서 지수를 바꿔도 그대로다.
@@ -400,6 +446,11 @@ function bindIx() {
 function toggleWatch(t) {
   watch.has(t) ? watch.delete(t) : watch.add(t);
   store.set("watch", [...watch]);
+  if (watchSnap?.curr) {
+    if (watch.has(t) && BY_T[t]) watchSnap.curr.items[t] = snapItem(BY_T[t]);
+    if (!watch.has(t)) { delete watchSnap.curr.items[t]; if (watchSnap.prev) delete watchSnap.prev.items[t]; }
+    saveWatchSnap();
+  }
   document.querySelectorAll(`.star[data-t="${CSS.escape(t)}"]`).forEach((b) => {
     b.classList.toggle("on", watch.has(t)); b.textContent = watch.has(t) ? "★" : "☆";
     b.setAttribute("aria-label", watch.has(t) ? "관심 종목에서 빼기" : "관심 종목에 추가");
@@ -408,6 +459,29 @@ function toggleWatch(t) {
   if (location.hash.startsWith("#/watch")) route();
 }
 const starBtn = (t) => `<button class="star ${watch.has(t) ? "on" : ""}" data-t="${esc(t)}" aria-label="${watch.has(t) ? "관심 종목에서 빼기" : "관심 종목에 추가"}">${watch.has(t) ? "★" : "☆"}</button>`;
+const compareBtn = (t) => `<button class="cmpbtn ${compareSet.has(t) ? "on" : ""}" data-compare="${esc(t)}" aria-pressed="${compareSet.has(t)}">${compareSet.has(t) ? "비교 중 ✓" : "＋ 비교"}</button>`;
+function renderCompareBar() {
+  const bar = $("#compareBar"); if (!bar) return;
+  const picked = [...compareSet];
+  bar.hidden = !picked.length || location.hash.startsWith("#/compare");
+  bar.innerHTML = picked.length ? `<div class="picked"><b>직접 비교</b> ${picked.map(esc).join(" · ")} <span class="muted">(${picked.length}/3)</span></div>
+    <button class="compare-clear" id="compareClear">비우기</button>
+    <button class="compare-go" id="compareGo" ${picked.length < 2 ? "disabled" : ""}>비교하기</button>` : "";
+  const goBtn = $("#compareGo"), clearBtn = $("#compareClear");
+  if (goBtn) goBtn.onclick = () => go(`/compare/${picked.map(encodeURIComponent).join(",")}`);
+  if (clearBtn) clearBtn.onclick = () => { compareSet.clear(); store.set("compare", []); document.querySelectorAll("[data-compare]").forEach((b)=>{ b.classList.remove("on"); b.setAttribute("aria-pressed","false"); b.textContent="＋ 비교"; }); renderCompareBar(); };
+}
+function toggleCompare(t) {
+  if (compareSet.has(t)) compareSet.delete(t);
+  else if (compareSet.size >= 3) { alert("직접 비교는 최대 3곳까지 고를 수 있어요."); return; }
+  else compareSet.add(t);
+  store.set("compare", [...compareSet]);
+  document.querySelectorAll(`[data-compare="${CSS.escape(t)}"]`).forEach((b) => {
+    b.classList.toggle("on", compareSet.has(t)); b.setAttribute("aria-pressed", compareSet.has(t));
+    b.textContent = compareSet.has(t) ? "비교 중 ✓" : "＋ 비교";
+  });
+  renderCompareBar();
+}
 
 // ---------------- 포맷 ----------------
 function money(v) {
@@ -452,7 +526,9 @@ document.addEventListener("change", (e) => {
   if (!e.target.closest(".pegtog")) return;
   ui.pegOn = e.target.checked; store.set("pegOn", ui.pegOn);
   METRICS = ui.pegOn ? [...BASE_METRICS, PEG_METRIC] : BASE_METRICS;
-  prepare(ALL); route();
+  prepare(ALL);
+  initWatchSnap(d.updated);
+  renderCompareBar(); route();
 });
 
 function prepare(rows) {
@@ -548,6 +624,7 @@ function route() {
   else if (a === "c" && b && BY_T[b]) pageCompany(BY_T[b]);
   else if (a === "search") pageSearch();
   else if (a === "watch") pageWatch();
+  else if (a === "compare") pageCompare(b || "");
   else pageHome();
   renderTabs(a || "");
 }
@@ -558,7 +635,8 @@ function setTop(title, back) {
 }
 function renderTabs(cur = (location.hash.split("/")[1] || "")) {
   const tabs = [["", "🏠", "홈"], ["search", "🔍", "검색"], ["watch", "★", `관심 ${watch.size || ""}`]];
-  const on = cur === "s" || cur === "c" || cur === "cap" ? "" : cur;
+  const on = cur === "s" || cur === "c" || cur === "cap" || cur === "compare" ? "" : cur;
+  renderCompareBar();
   $("#tabbar").innerHTML = tabs.map(([k, ic, lb]) => `<a href="#/${k}" class="${on === k ? "on" : ""}"><b>${ic}</b>${lb}</a>`).join("");
 }
 
@@ -649,15 +727,42 @@ function compareHtml(rows, label, groupWord) {
     </div>
     <div class="section-title">기회 지도 <span class="hint"><span style="color:var(--up);font-weight:600">초록 영역</span> = ${groupWord}보다 PER은 낮고 성장은 빠른 기업</span></div>
     <div class="box map" id="map"></div>
-    <div class="section-title">기업 비교 <span class="hint">${rows.length}개</span></div>
+    <div class="section-title">기업 비교 <span class="hint" id="filterCount">${rows.length}개</span></div>
+    <div class="filters box" aria-label="조건 필터">
+      <label>PER 이하<select data-filter="peMax"><option value="">전체</option><option value="15">15 이하</option><option value="25">25 이하</option><option value="40">40 이하</option></select></label>
+      <label>매출 성장 이상<select data-filter="revGMin"><option value="">전체</option><option value="0">0% 이상</option><option value="0.1">10% 이상</option><option value="0.2">20% 이상</option></select></label>
+      <label>영업이익률 이상<select data-filter="opMMin"><option value="">전체</option><option value="0.1">10% 이상</option><option value="0.2">20% 이상</option><option value="0.3">30% 이상</option></select></label>
+      <label>비교 점수 이상<select data-filter="scoreMin"><option value="">전체</option><option value="60">60점 이상</option><option value="70">70점 이상</option><option value="80">80점 이상</option></select></label>
+      <button class="filter-reset" id="filterReset">초기화</button>
+    </div>
     <div class="chips" id="sorts" role="group" aria-label="정렬"></div>
     <div id="listBox"></div>`;
 }
 // uiKey: 정렬 기억 칸 (분야별 "sort", 시가총액별 "capSort" — 서로 따로 기억)
+function applyFilters(rows) {
+  const f = ui.filters, num = (v) => v === "" || v == null ? null : Number(v);
+  const peMax=num(f.peMax), revGMin=num(f.revGMin), opMMin=num(f.opMMin), scoreMin=num(f.scoreMin);
+  return rows.filter((r) =>
+    (peMax == null || (r.pe != null && r.pe <= peMax)) &&
+    (revGMin == null || (r.revG != null && r.revG >= revGMin)) &&
+    (opMMin == null || (r.opM != null && r.opM >= opMMin)) &&
+    (scoreMin == null || (r.score != null && r.score >= scoreMin)));
+}
 function bindCompare(rows, uiKey) {
   const chips = () => SORTS.map(([k, lb]) => `<button class="chip" data-sort="${k}" aria-pressed="${ui[uiKey] === k}">${lb}</button>`).join("");
   $("#sorts").innerHTML = chips();
-  const draw = () => { renderList($("#listBox"), sortRows(rows.slice(), ui[uiKey]), true); };
+  document.querySelectorAll("[data-filter]").forEach((sel) => {
+    sel.value = ui.filters[sel.dataset.filter] ?? "";
+    sel.onchange = () => { ui.filters[sel.dataset.filter] = sel.value; store.set("filters", ui.filters); draw(); };
+  });
+  const reset = $("#filterReset");
+  if (reset) reset.onclick = () => { ui.filters = { peMax:"", revGMin:"", opMMin:"", scoreMin:"" }; store.set("filters", ui.filters); document.querySelectorAll("[data-filter]").forEach((x)=>x.value=""); draw(); };
+  const draw = () => {
+    const filtered = applyFilters(rows);
+    const count = $("#filterCount"); if (count) count.textContent = filtered.length === rows.length ? `${rows.length}개` : `조건에 맞는 ${filtered.length}개 / 전체 ${rows.length}개`;
+    if (!filtered.length) { $("#listBox").innerHTML = `<div class="empty"><b>조건에 맞는 기업이 없어요</b>필터를 낮추거나 초기화해 보세요.</div>`; return; }
+    renderList($("#listBox"), sortRows(filtered.slice(), ui[uiKey]), true);
+  };
   $("#sorts").onclick = (e) => {
     const b = e.target.closest("[data-sort]"); if (!b) return;
     ui[uiKey] = b.dataset.sort; ui.sort = ui[uiKey];
@@ -807,6 +912,7 @@ function card(r, rankNo) {
     </div>
     ${hiRuler(r)}
     ${r.badges.length ? `<div class="badges">${r.badges.map(([c, t]) => `<span class="badge ${c}">${esc(t)}</span>`).join("")}</div>` : ""}
+    <div class="card-actions">${compareBtn(r.t)}</div>
   </div>`;
 }
 const LEGEND_TXT = `<div class="legend-line"><b>FIT 점수는 같은 비교 그룹 안의 순위예요</b> (결산일이 ±45일 안인 같은 업종 회사끼리) · 막대 = 같은 업종 안 위치 ${pbar(0.8)} 오른쪽일수록 좋음 · 가운데 선 = 업종 중앙 · 순위: PER은 낮을수록, 나머지는 높을수록 1위</div>`;
@@ -822,7 +928,7 @@ function renderList(el, rows, ranked) {
     const rk = (r, k) => r.rank?.[k] ? `<span class="rk">${r.rank[k][0]}/${r.rank[k][1]}</span>` : "";
     el.innerHTML = `<div class="box" style="overflow:visible"><table class="grid num"><thead><tr>${cols.map(([k, lb, s, c]) => `<th class="${c || ""}" data-sort="${SORTS.some((x) => x[0] === k) ? k : ""}">${lb}${ui.sort === k ? " ▼" : ""}</th>`).join("")}</tr></thead><tbody>
       ${rows.map((r, i) => `<tr data-t="${esc(r.t)}">
-        <td>${starBtn(r.t)}</td>
+        <td>${starBtn(r.t)} ${compareBtn(r.t)}</td>
         <td class="l"><b>${esc(r.t)}</b> ${esc(koName(r.t))}<div class="sub">${esc(r.n)}</div></td>
         <td class="l sub">${esc(subKo(r.sub))}</td>
         <td><b>${r.score ?? "–"}</b></td>
@@ -856,6 +962,8 @@ document.addEventListener("click", (e) => {
     }
     return;
   }
+  const cb = e.target.closest("[data-compare]");
+  if (cb) { e.stopPropagation(); toggleCompare(cb.dataset.compare); if (location.hash.startsWith("#/compare")) location.hash = compareSet.size ? `#/compare/${[...compareSet].map(encodeURIComponent).join(",")}` : "#/compare"; return; }
   const s = e.target.closest(".star");
   if (s) { e.stopPropagation(); toggleWatch(s.dataset.t); return; }
   const c = e.target.closest(".card[data-t], tr[data-t]");
@@ -889,6 +997,20 @@ function pageSearch() {
 }
 
 // ---------------- 관심 종목 ----------------
+function watchChangesHtml(rows) {
+  const prev = watchSnap?.prev;
+  if (!prev) return `<div class="watch-changes box"><h2>지난 업데이트 이후 변화</h2><div class="muted" style="font-size:13px">지금 값을 기준으로 저장했어요. 다음 데이터 업데이트부터 주가·비교 점수·PER 변화를 보여줘요.</div></div>`;
+  const fmtDelta = (v, suffix="") => v == null || !isFinite(v) ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(Math.abs(v) < 10 && suffix === "%" ? 1 : 0)}${suffix}`;
+  const lines = rows.map((r) => {
+    const a = prev.items?.[r.t];
+    if (!a) return `<div class="change-row"><b>${esc(r.t)}</b><span>새로 추가돼서 비교 기준이 없어요.</span></div>`;
+    const priceChg = a.price && r.price ? (r.price / a.price - 1) * 100 : null;
+    const scoreChg = a.score != null && r.score != null ? r.score - a.score : null;
+    const peChg = a.pe != null && r.pe != null ? r.pe - a.pe : null;
+    return `<div class="change-row num"><b>${esc(r.t)}</b><span>주가 <span class="${priceChg > 0 ? "up" : priceChg < 0 ? "down" : ""}">${fmtDelta(priceChg, "%")}</span> · 비교 점수 ${fmtDelta(scoreChg, "점")} · PER ${peChg == null ? "–" : `${peChg > 0 ? "+" : peChg < 0 ? "−" : ""}${Math.abs(peChg).toFixed(1)}`}</span></div>`;
+  }).join("");
+  return `<div class="watch-changes box"><h2>지난 업데이트 이후 변화</h2><div class="muted" style="font-size:12px;margin-bottom:6px">직전 데이터 업데이트 값과 비교했어요.</div>${lines}</div>`;
+}
 function pageWatch() {
   setTop(`관심 종목 ${watch.size ? watch.size + "개" : ""}`);
   const rows = [...watch].map((t) => BY_T[t]).filter(Boolean);
@@ -896,13 +1018,57 @@ function pageWatch() {
     $("#main").innerHTML = `<div class="empty"><b>아직 관심 종목이 없어요</b>기업 카드의 ☆를 누르면 여기에 모여요.<br>이 휴대폰(브라우저)에 저장됩니다.</div>`;
     return;
   }
-  $("#main").innerHTML = `<div class="chips" id="sorts" style="margin-top:6px">${SORTS.map(([k, lb]) => `<button class="chip" data-sort="${k}" aria-pressed="${ui.sort === k}">${lb}</button>`).join("")}</div><div id="listBox"></div>`;
+  $("#main").innerHTML = `${watchChangesHtml(rows)}<div class="chips" id="sorts" style="margin-top:6px">${SORTS.map(([k, lb]) => `<button class="chip" data-sort="${k}" aria-pressed="${ui.sort === k}">${lb}</button>`).join("")}</div><div id="listBox"></div>`;
   const draw = () => renderList($("#listBox"), sortRows(rows.slice(), ui.sort), false);
   $("#sorts").onclick = (e) => {
     const b = e.target.closest("[data-sort]"); if (!b) return;
     ui.sort = b.dataset.sort; $("#sorts").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw();
   };
   draw();
+}
+
+// ---------------- 기업 직접 비교 ----------------
+function pageCompare(param) {
+  const fromUrl = param ? param.split(",").map((x) => decodeURIComponent(x).trim().toUpperCase()).filter(Boolean) : [];
+  const tickers = [...new Set(fromUrl.length ? fromUrl : [...compareSet])].slice(0, 3);
+  const rows = tickers.map((t) => BY_T[t]).filter(Boolean);
+  setTop("기업 직접 비교", "/");
+  if (rows.length < 2) {
+    $("#main").innerHTML = `<div class="empty"><b>비교할 기업을 2곳 이상 골라 주세요</b>기업 카드나 상세 화면에서 “＋ 비교”를 누르면 최대 3곳까지 나란히 볼 수 있어요.<br><br><a href="#/search">검색에서 기업 찾기 ›</a></div>`;
+    return;
+  }
+  const defs = [
+    ["분야", (r) => `${secKo(r.s)} · ${subKo(r.sub)}`, null],
+    ["주가", (r) => price(r.price), null],
+    ["시가총액", (r) => money(r.mcap), "mcap", 1],
+    ["비교 점수", (r) => r.score ?? "–", "score", 1],
+    ["PER", (r) => peTxt(r), "pe", -1],
+    ["매출 성장", (r) => pct(r.revG), "revG", 1],
+    ["EPS 성장", (r) => pct(r.epsG), "epsG", 1],
+    ["영업이익률", (r) => pct(r.opM, false), "opM", 1],
+    ["PEG", (r) => pegTxt(r), "peg", -1],
+    ["매출 (TTM)", (r) => money(r.rev), "rev", 1],
+    ["순이익 (TTM)", (r) => money(r.ni), "ni", 1],
+    ["매출총이익률", (r) => pct(r.grossM, false), "grossM", 1],
+    ["52주 고점 대비", (r) => r.hi52 && r.price ? pct(r.price / r.hi52 - 1) : "–", null],
+    ["재무 기준", (r) => r.asOf ? r.asOf.replace(/-/g, ".") : "–", null],
+  ];
+  const best = (key, dir) => {
+    if (!key) return null;
+    const vals = rows.map((r) => r[key]).filter((v) => v != null && isFinite(v));
+    return vals.length > 1 ? (dir > 0 ? Math.max(...vals) : Math.min(...vals)) : null;
+  };
+  $("#main").innerHTML = `
+    <div class="legend-line" style="margin-top:8px">굵게 표시된 값은 그 항목에서 숫자상 앞선 값이에요. 분야가 다르면 비교 점수의 기준도 다르니 함께 확인하세요.</div>
+    <div class="box direct-wrap"><table class="direct num">
+      <thead><tr><th>항목</th>${rows.map((r) => `<th><a href="#/c/${encodeURIComponent(r.t)}">${esc(r.t)}</a> ${esc(koName(r.t))}<div style="margin-top:6px">${compareBtn(r.t)}</div></th>`).join("")}</tr></thead>
+      <tbody>${defs.map(([label, fmt, key, dir]) => {
+        const b = best(key, dir);
+        return `<tr><td>${label}</td>${rows.map((r) => `<td class="${b != null && r[key] === b ? "best" : ""}">${fmt(r)}</td>`).join("")}</tr>`;
+      }).join("")}</tbody>
+    </table></div>
+    <div class="legend-line" style="margin-top:10px">비교 점수는 각 기업의 같은 업종 안에서 계산돼요. 직접 비교 표는 투자 권유나 추천이 아니에요.</div>`;
+  scrollTo(0, 0);
 }
 
 // 비교 기준 분기 표시: "2026-12-03" → 2026.12.03
@@ -1277,6 +1443,7 @@ function pageCompany(r) {
         <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
           ${starBtn(r.t)}
           <div class="score"><div class="v num">${r.score ?? "–"}</div><div class="k">비교 점수</div></div>
+          ${compareBtn(r.t)}
         </div>
       </div>
       <div class="cmpline num">${cmpLine(r)} · ${SCORE_NOTE}</div>
@@ -1395,7 +1562,7 @@ document.addEventListener("scroll", hideTip, { passive: true });
 
 // ---------------- 이용 안내 · 면책 ----------------
 // 바꿀 때는 아래 날짜도 고친다. 측정 도구(GA 등)를 넣으면 '개인정보' 항목을 반드시 함께 고친다.
-const TERMS_DATE = "2026-11-22";
+const TERMS_DATE = "2026-12-27";
 function pageTerms() {
   setTop("이용 안내 · 면책", "/");
   $("#main").innerHTML = `<div class="box terms">
@@ -1423,8 +1590,8 @@ function pageTerms() {
       <li>각 회사명·상표는 해당 회사의 것이에요.</li>
     </ul>
     <h3>개인정보</h3>
-    <p>회원가입·로그인이 없어요. 관심 종목과 화면 설정은 <b>이 기기의 브라우저에만</b> 저장되고, 운영자에게 보내지지 않아요.</p>
-    <p><b>방문 통계:</b> 어떤 화면이 얼마나 쓰이는지 보려고 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener">Google 애널리틱스</a>를 써요. 본 화면, 머문 시간, 대략적인 지역·기기 종류 같은 정보가 쿠키를 통해 Google로 전송되고, 운영자는 사람을 알아볼 수 없는 합계 통계로만 봐요. 이름·연락처는 받지 않고, 관심 종목 목록도 보내지 않아요. 원하지 않으면 브라우저 설정에서 쿠키나 추적을 막으면 돼요.</p>
+    <p>회원가입·로그인이 없어요. 관심 종목, 직접 비교 선택, 관심 변화 기준값과 화면 설정은 <b>이 기기의 브라우저에만</b> 저장되고, 운영자에게 보내지지 않아요.</p>
+    <p><b>방문 통계:</b> 어떤 화면이 얼마나 쓰이는지 보려고 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener">Google 애널리틱스</a>를 써요. 본 화면, 머문 시간, 대략적인 지역·기기 종류 같은 정보가 쿠키를 통해 Google로 전송되고, 운영자는 사람을 알아볼 수 없는 합계 통계로만 봐요. 이름·연락처는 받지 않고, 관심 종목·직접 비교 목록도 보내지 않아요. 원하지 않으면 브라우저 설정에서 쿠키나 추적을 막으면 돼요.</p>
     <p class="muted" style="font-size:12px;margin-top:14px">마지막 수정: ${TERMS_DATE}</p>
   </div>`;
   scrollTo(0, 0);
