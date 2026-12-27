@@ -339,6 +339,13 @@ table.direct td.best { font-weight:800; color:var(--accent); }
 @media (prefers-color-scheme: dark) { .trust-warn { color:#f5b82e; } }
 .trust-box { margin-top:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); font-size:12.5px; line-height:1.65; color:var(--text-2); }
 .trust-box b { color:var(--text); }
+.note-box { padding:12px 14px; margin-top:10px; }
+.note-box label { display:block; font-size:13px; font-weight:700; margin-bottom:6px; }
+.note-box textarea { width:100%; min-height:64px; resize:vertical; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); padding:10px; font:inherit; font-size:14px; line-height:1.5; }
+.note-saved { font-size:11.5px; color:var(--text-3); margin-top:4px; min-height:16px; }
+.backup-box { padding:12px 14px; margin:12px 0; }
+.backup-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.backup-actions button, .backup-actions label { border:1px solid var(--border); border-radius:9px; background:var(--surface-2); color:var(--text); padding:9px 12px; font-size:13px; font-weight:650; cursor:pointer; }
 .watch-changes { padding:12px 14px; margin:6px 0 12px; }
 .watch-changes h2 { font-size:15px; margin:0 0 4px; }
 .change-row { display:flex; gap:8px; align-items:baseline; padding:8px 0; border-top:1px solid var(--border); font-size:13px; }
@@ -375,6 +382,7 @@ footer .modebtn { display: inline-block; margin-bottom: 10px; padding: 8px 16px;
       <dt>데이터 신뢰</dt><dd>재무 기준일이 얼마나 최근인지, 비교 점수에 쓰인 지표가 몇 개인지, 같은 시기 비교 기업이 몇 곳인지를 함께 보여줘요. “낮음”이면 점수보다 공시 원문을 먼저 확인하세요.</dd>
       <dt>조건 필터</dt><dd>분야·시가총액 목록에서 PER 상한, 매출 성장·영업이익률·비교 점수 하한으로 기업을 좁혀 볼 수 있어요. 값이 없는 기업은 조건을 켜면 제외돼요.</dd>
       <dt>직접 비교</dt><dd>기업 카드나 상세에서 “비교”를 눌러 최대 3곳까지 골라 핵심 숫자를 나란히 볼 수 있어요. 굵게 표시된 값은 그 항목에서 숫자상 앞선 값일 뿐, 투자 추천이 아니에요.</dd>
+      <dt>관심 메모·백업</dt><dd>관심 종목마다 왜 지켜보는지 메모를 남길 수 있어요. 관심 목록·메모·직접 비교·필터는 백업 파일로 내려받아 다른 기기에서 불러올 수 있고, 불러오기는 기존 목록에 합쳐져요.</dd>
       <dt>관심 변화</dt><dd>관심 종목은 데이터가 새로 업데이트될 때 직전 업데이트 값과 비교해 주가·비교 점수·PER 변화를 보여줘요. 기준값은 이 기기의 브라우저에만 저장돼요.</dd>
       <dt>기회 지도</dt><dd>가로축 PER, 세로축 성장률. 점선은 업종 중앙값. <b>왼쪽 위(초록 영역)</b>가 "업종보다 싸면서 더 빨리 크는" 기업.</dd>
     </dl>
@@ -422,6 +430,45 @@ const watch = new Set(store.get("watch", []));
 const compareSet = new Set((store.get("compare", []) || []).slice(0, 3));
 ui.filters = Object.assign({ peMax:"", revGMin:"", opMMin:"", scoreMin:"" }, store.get("filters", {}));
 let watchSnap = store.get("watchSnap", null);
+let watchNotes = store.get("watchNotes", {}) || {};
+const noteHtml = (t) => `<div class="note-box box"><label for="note-${esc(t)}">관심 메모</label><textarea id="note-${esc(t)}" data-note="${esc(t)}" maxlength="500" placeholder="왜 지켜보는지, 확인할 숫자는 무엇인지 적어 두세요.">${esc(watchNotes[t] || "")}</textarea><div class="note-saved" data-note-saved="${esc(t)}">${watchNotes[t] ? "이 기기에 저장됨" : ""}</div></div>`;
+function bindNotes(root=document) {
+  root.querySelectorAll("[data-note]").forEach((ta) => {
+    let timer;
+    ta.oninput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const t = ta.dataset.note, v = ta.value.trim();
+        if (v) { watchNotes[t] = v; if (!watch.has(t)) toggleWatch(t); } else delete watchNotes[t];
+        store.set("watchNotes", watchNotes);
+        const saved = document.querySelector(`[data-note-saved="${CSS.escape(t)}"]`);
+        if (saved) saved.textContent = v ? "이 기기에 저장됨" : "";
+      }, 350);
+    };
+  });
+}
+function exportBackup() {
+  const data = { app:"FIT", version:1, exportedAt:new Date().toISOString(), watch:[...watch], watchNotes, compare:[...compareSet], filters:ui.filters };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `fit-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function importBackup(file) {
+  const data = JSON.parse(await file.text());
+  if (!data || data.app !== "FIT" || !Array.isArray(data.watch)) throw new Error("FIT 백업 파일이 아니에요.");
+  data.watch.filter((t) => typeof t === "string").forEach((t) => watch.add(t.toUpperCase()));
+  if (data.watchNotes && typeof data.watchNotes === "object") {
+    Object.entries(data.watchNotes).forEach(([t, v]) => { if (typeof v === "string" && v.trim()) watchNotes[t.toUpperCase()] = v.slice(0, 500); });
+  }
+  if (Array.isArray(data.compare)) { compareSet.clear(); data.compare.slice(0,3).forEach((t) => { if (typeof t === "string") compareSet.add(t.toUpperCase()); }); }
+  if (data.filters && typeof data.filters === "object") ui.filters = Object.assign({ peMax:"", revGMin:"", opMMin:"", scoreMin:"" }, data.filters);
+  store.set("watch", [...watch]); store.set("watchNotes", watchNotes); store.set("compare", [...compareSet]); store.set("filters", ui.filters);
+  if (watchSnap?.curr) { watchSnap.curr.items = currentWatchItems(); saveWatchSnap(); }
+  renderTabs(); route();
+}
 const snapItem = (r) => r ? { price:r.price ?? null, score:r.score ?? null, pe:r.pe ?? null } : null;
 function currentWatchItems() { const o={}; watch.forEach((t)=>{ if(BY_T[t]) o[t]=snapItem(BY_T[t]); }); return o; }
 function saveWatchSnap() { store.set("watchSnap", watchSnap); }
@@ -1025,14 +1072,31 @@ function watchChangesHtml(rows) {
   }).join("");
   return `<div class="watch-changes box"><h2>지난 업데이트 이후 변화</h2><div class="muted" style="font-size:12px;margin-bottom:6px">직전 데이터 업데이트 값과 비교했어요.</div>${lines}</div>`;
 }
+function backupHtml() {
+  return `<div class="backup-box box"><b>백업</b><div class="muted" style="font-size:12.5px;margin-top:3px">관심 목록·메모·직접 비교·필터를 파일로 저장해요. 불러오기는 기존 관심 목록에 합쳐져요.</div>
+    <div class="backup-actions"><button id="backupExport">백업 파일 내려받기</button><label>백업 불러오기<input id="backupImport" type="file" accept="application/json,.json" hidden></label></div>
+    <div class="note-saved" id="backupMsg"></div></div>`;
+}
+function bindBackup() {
+  const ex = $("#backupExport"), im = $("#backupImport"), msg = $("#backupMsg");
+  if (ex) ex.onclick = exportBackup;
+  if (im) im.onchange = async () => {
+    if (!im.files?.[0]) return;
+    try { await importBackup(im.files[0]); }
+    catch (e) { if (msg) msg.textContent = `불러오지 못했어요: ${e.message || e}`; }
+  };
+}
 function pageWatch() {
   setTop(`관심 종목 ${watch.size ? watch.size + "개" : ""}`);
   const rows = [...watch].map((t) => BY_T[t]).filter(Boolean);
   if (!rows.length) {
-    $("#main").innerHTML = `<div class="empty"><b>아직 관심 종목이 없어요</b>기업 카드의 ☆를 누르면 여기에 모여요.<br>이 휴대폰(브라우저)에 저장됩니다.</div>`;
+    $("#main").innerHTML = `<div class="empty"><b>아직 관심 종목이 없어요</b>기업 카드의 ☆를 누르면 여기에 모여요.<br>이 휴대폰(브라우저)에 저장됩니다.</div>${backupHtml()}`;
+    bindBackup();
     return;
   }
-  $("#main").innerHTML = `${watchChangesHtml(rows)}<div class="chips" id="sorts" style="margin-top:6px">${SORTS.map(([k, lb]) => `<button class="chip" data-sort="${k}" aria-pressed="${ui.sort === k}">${lb}</button>`).join("")}</div><div id="listBox"></div>`;
+  $("#main").innerHTML = `${watchChangesHtml(rows)}<div class="chips" id="sorts" style="margin-top:6px">${SORTS.map(([k, lb]) => `<button class="chip" data-sort="${k}" aria-pressed="${ui.sort === k}">${lb}</button>`).join("")}</div><div id="listBox"></div>
+    <div class="section-title">관심 메모</div>${rows.map((r) => `<div class="legend-line" style="margin-top:10px"><b>${esc(r.t)}</b> ${esc(koName(r.t))}</div>${noteHtml(r.t)}`).join("")}${backupHtml()}`;
+  bindNotes(); bindBackup();
   const draw = () => renderList($("#listBox"), sortRows(rows.slice(), ui.sort), false);
   $("#sorts").onclick = (e) => {
     const b = e.target.closest("[data-sort]"); if (!b) return;
@@ -1474,6 +1538,7 @@ function pageCompany(r) {
       </div>
       <div class="cmpline num">${cmpLine(r)} · ${SCORE_NOTE}</div>
       ${trustBox(r)}
+      ${noteHtml(r.t)}
       ${r.badges.length ? `<div class="badges">${r.badges.map(([c, t]) => `<span class="badge ${c}">${esc(t)}</span>`).join("")}</div>` : ""}
     </div>
     <div class="section-title">점수 근거 <span class="hint">${r.score ?? "–"}점은 이렇게 나왔어요</span></div>
@@ -1508,6 +1573,7 @@ function pageCompany(r) {
     document.querySelectorAll(".seg [data-p]").forEach((x) => x.setAttribute("aria-pressed", x === b));
     renderCharts(r);
   });
+  bindNotes();
   renderCharts(r);
   bindWhy(r);
   scrollTo(0, 0);
@@ -1617,8 +1683,8 @@ function pageTerms() {
       <li>각 회사명·상표는 해당 회사의 것이에요.</li>
     </ul>
     <h3>개인정보</h3>
-    <p>회원가입·로그인이 없어요. 관심 종목, 직접 비교 선택, 관심 변화 기준값과 화면 설정은 <b>이 기기의 브라우저에만</b> 저장되고, 운영자에게 보내지지 않아요.</p>
-    <p><b>방문 통계:</b> 어떤 화면이 얼마나 쓰이는지 보려고 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener">Google 애널리틱스</a>를 써요. 본 화면, 머문 시간, 대략적인 지역·기기 종류 같은 정보가 쿠키를 통해 Google로 전송되고, 운영자는 사람을 알아볼 수 없는 합계 통계로만 봐요. 이름·연락처는 받지 않고, 관심 종목·직접 비교 목록도 보내지 않아요. 원하지 않으면 브라우저 설정에서 쿠키나 추적을 막으면 돼요.</p>
+    <p>회원가입·로그인이 없어요. 관심 종목과 메모, 직접 비교 선택, 관심 변화 기준값과 화면 설정은 <b>이 기기의 브라우저에만</b> 저장되고, 운영자에게 보내지지 않아요.</p>
+    <p><b>방문 통계:</b> 어떤 화면이 얼마나 쓰이는지 보려고 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener">Google 애널리틱스</a>를 써요. 본 화면, 머문 시간, 대략적인 지역·기기 종류 같은 정보가 쿠키를 통해 Google로 전송되고, 운영자는 사람을 알아볼 수 없는 합계 통계로만 봐요. 이름·연락처는 받지 않고, 관심 종목·메모·직접 비교 목록도 보내지 않아요. 원하지 않으면 브라우저 설정에서 쿠키나 추적을 막으면 돼요.</p>
     <p class="muted" style="font-size:12px;margin-top:14px">마지막 수정: ${TERMS_DATE}</p>
   </div>`;
   scrollTo(0, 0);
